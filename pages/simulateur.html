@@ -21,8 +21,9 @@
     <meta property="og:locale" content="fr_FR">
     <meta property="og:title" content="Simulateur de coût douanier — VyRixcoli">
     <meta property="og:description" content="Estimez vos droits de douane et taxes avant d'importer, selon le pays de destination et la valeur du produit.">
-    <!-- ADAPTER : remplacer vyrixcoli.example par le domaine final. -->
-    <meta property="og:image" content="https://vyrixcoli.example/images/fret-aerien-soleil.jpg">
+    <!-- ADAPTER : remplacer vyrixcoli.netlify.app par le domaine final. -->
+    <meta property="og:image" content="https://vyrixcoli.netlify.app/images/fret-aerien-soleil.jpg">
+    <meta property="og:url" content="https://vyrixcoli.netlify.app/pages/simulateur.html">
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
@@ -56,16 +57,8 @@
                         <label>
                             Pays de destination
                             <select id="pays" class="form-select" required>
-                                <option value="">— Choisir un pays —</option>
-                                <option value="BJ">Bénin</option>
-                                <option value="BF">Burkina Faso</option>
-                                <option value="CI">Côte d'Ivoire</option>
-                                <option value="GW">Guinée-Bissau</option>
-                                <option value="ML">Mali</option>
-                                <option value="NE">Niger</option>
-                                <option value="SN">Sénégal</option>
-                                <option value="TG">Togo</option>
-                            </select>
+<option value="BJ">Bénin</option>
+</select>
                             <span class="aide-champ">Détermine le taux de TVA appliqué.</span>
                         </label>
                         <label>
@@ -77,11 +70,11 @@
                             <select id="origine" class="form-select" required>
                                 <option value="">— Choisir l'origine —</option>
                                 <option value="uemoa">Pays de l'UEMOA</option>
-                                <option value="cedeao">Autre pays de la CEDEAO</option>
-                                <option value="ue">Union européenne</option>
-                                <option value="autres">Autre pays (hors UEMOA, CEDEAO et UE)</option>
-                            </select>
-                            <span class="aide-champ">Détermine le prélèvement communautaire : 0,8 % pour l'UEMOA, 0,5 % pour la CEDEAO, 0,2 % pour l'Union européenne, rien ailleurs.</span>
+                                <option value="cedeao">CEDEAO hors UEMOA (ex. Nigeria, Ghana)</option>
+<option value="afrique">Reste de l'Afrique</option>
+<option value="hors">Hors Afrique (Chine, Europe, Amérique…)</option>
+</select>
+                            <span class="aide-champ">Pays de fabrication, pas pays d’expédition. Une exonération exige une preuve d’origine. Simulateur limité aux importations au Bénin ; les règles AES concernent les destinations Mali, Burkina Faso et Niger.</span>
                         </label>
                         <label>
                             Taux de droit de douane (%)
@@ -100,7 +93,15 @@
                                 <option value="express">Transporteur express</option>
                             </select>
                         </label>
-                        <button type="submit" class="btn btn-primary">Estimer mes taxes</button>
+                        <div class="alerte alerte-warning">
+                            Le calcul automatique est suspendu : les prélèvements communautaires
+                            (PCS, PC, PUA, PC-AES) sont en cours de vérification auprès de la Douane.
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="btn-estimer" disabled aria-disabled="true">Estimer mes taxes</button>
+                        <p style="margin-top:var(--espace-sm); font-size:.875rem;">
+                            <a href="https://guce.gouv.bj/fr/tools/taxation-simulation-customs" target="_blank" rel="noopener noreferrer" style="color:var(--lien);">Ouvrir le calculateur officiel du GUCE</a>
+                            — vérification gratuite auprès de l'État.
+                        </p>
                     </form>
                 </div>
 
@@ -134,6 +135,31 @@
                         <a class="btn btn-secondary" href="guide.html" style="color:var(--lien); border-color:var(--lien);">Voir les démarches à suivre</a>
                         <button type="button" id="btn-creer-dossier" class="btn btn-primary">Créer un dossier avec cette estimation</button>
                     </div>
+                </div>
+
+                <div class="form-card" style="margin-top:var(--espace-xl);">
+                    <h2>Cas de référence</h2>
+                    <p style="color:var(--gris-clair);">
+                        Pour vérifier les prélèvements communautaires. La base est la
+                        valeur en douane (CAF), pas le seul prix du produit ; les
+                        montants ci-dessous sont calculés sur 180 000 FCFA.
+                    </p>
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="border-bottom:2px solid var(--bordure);">
+                                <th style="text-align:left; padding:var(--espace-sm);">Origine → destination</th>
+                                <th style="text-align:right; padding:var(--espace-sm);">PCS</th>
+                                <th style="text-align:right; padding:var(--espace-sm);">PC</th>
+                                <th style="text-align:right; padding:var(--espace-sm);">PUA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Chine → Bénin</td><td style="text-align:right;">1 440</td><td style="text-align:right;">900</td><td style="text-align:right;">360</td></tr>
+                            <tr><td>Nigeria → Bénin</td><td style="text-align:right;">1 440</td><td style="text-align:right;">0</td><td style="text-align:right;">0</td></tr>
+                            <tr><td>Afrique hors CEDEAO → Bénin</td><td style="text-align:right;">1 440</td><td style="text-align:right;">900</td><td style="text-align:right;">0</td></tr>
+                            <tr><td>Côte d'Ivoire (UEMOA, agréée) → Bénin</td><td style="text-align:right;">0</td><td style="text-align:right;">0</td><td style="text-align:right;">0</td></tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </section>
@@ -178,6 +204,7 @@
     <script src="../js/auth.js" defer></script>
     <script src="../js/notifications.js" defer></script>
     <script src="../js/routage.js" defer></script>
+    <script src="../js/taxes.js" defer></script>
 <script src="../js/script.js" defer></script>
 </body>
 </html>

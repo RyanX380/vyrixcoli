@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     email         TEXT NOT NULL UNIQUE,
     telephone     TEXT NOT NULL DEFAULT '',
     pays          TEXT NOT NULL DEFAULT '',
+    adresse       TEXT NOT NULL DEFAULT '',
+    ville         TEXT NOT NULL DEFAULT '',
+    /* 1 = peut ouvrir l'administration du site */
+    est_admin     INTEGER NOT NULL DEFAULT 0,
     /* hash bcrypt, jamais le mot de passe en clair */
     mot_de_passe  TEXT NOT NULL,
     actif         INTEGER NOT NULL DEFAULT 1,
@@ -155,6 +159,29 @@ CREATE TABLE IF NOT EXISTS notifications (
     cree_le    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+/* Demandes de réinitialisation de mot de passe : on ne garde que
+   l'empreinte du jeton, jamais le jeton en clair. */
+CREATE TABLE IF NOT EXISTS reinitialisations (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    jeton_hash TEXT NOT NULL UNIQUE,
+    expire_le  TEXT NOT NULL,
+    utilise_le TEXT,
+    cree_le    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* Messages du formulaire de contact : enregistrés en base (aucun
+   e-mail n'est encore envoyé) et lus depuis l'administration. */
+CREATE TABLE IF NOT EXISTS messages_contact (
+    id         TEXT PRIMARY KEY,
+    nom        TEXT NOT NULL DEFAULT '',
+    email      TEXT NOT NULL,
+    sujet      TEXT NOT NULL DEFAULT '',
+    message    TEXT NOT NULL,
+    lu         INTEGER NOT NULL DEFAULT 0,
+    cree_le    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS avis (
     id              TEXT PRIMARY KEY,
     transitaire_id  TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
@@ -224,6 +251,28 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user        ON sessions(user_id);
        page suivi est décompté JUSQU'À cette date, jamais local. */
     ajouterColonne('date_prevue_debut', 'ALTER TABLE dossiers ADD COLUMN date_prevue_debut TEXT');
     ajouterColonne('date_prevue_fin', 'ALTER TABLE dossiers ADD COLUMN date_prevue_fin TEXT');
+})();
+
+/* Colonnes ajoutées après la première version : le profil complet
+   (adresse, ville) et le droit d'ouvrir l'administration. */
+(function migrerUtilisateurs() {
+    let colonnes = [];
+    try {
+        colonnes = db.prepare('PRAGMA table_info(utilisateurs)').all().map(c => c.name);
+    } catch (e) {
+        colonnes = [];
+    }
+    function ajouterColonne(nom, sql) {
+        if (colonnes.length && colonnes.indexOf(nom) >= 0) return;
+        try {
+            db.exec(sql);
+        } catch (e) {
+            if (!/duplicate column/i.test(String(e.message))) throw e;
+        }
+    }
+    ajouterColonne('adresse', "ALTER TABLE utilisateurs ADD COLUMN adresse TEXT NOT NULL DEFAULT ''");
+    ajouterColonne('ville', "ALTER TABLE utilisateurs ADD COLUMN ville TEXT NOT NULL DEFAULT ''");
+    ajouterColonne('est_admin', 'ALTER TABLE utilisateurs ADD COLUMN est_admin INTEGER NOT NULL DEFAULT 0');
 })();
 
 /* ============================================================

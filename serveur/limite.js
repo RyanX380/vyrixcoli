@@ -41,7 +41,13 @@ const REGLES = {
     /* Calculateur public de délai (GET /api/estimation) : aucune
        cible à protéger, seulement le CPU. Seuil élevé pour ne pas
        bloquer le partage d'adresse (CGNAT) des opérateurs mobiles. */
-    estimation:  { fenetreMs: 15 * 60 * 1000, maxParIp: 120 }
+    estimation:  { fenetreMs: 15 * 60 * 1000, maxParIp: 120 },
+    /* Formulaire de contact : peu d'envois par heure, par IP et par
+       adresse e-mail visée. */
+    contact:     { fenetreMs: 60 * 60 * 1000, maxParIp: 20, maxParCible: 5 },
+    /* Demandes de réinitialisation : on ne veut pas qu'un inconnu
+       inonde une boîte aux lettres, ni qu'il sonde les adresses. */
+    reinitialisation: { fenetreMs: 60 * 60 * 1000, maxParIp: 20, maxParCible: 5 }
 };
 
 /* ip -> { essais: [horodatages…] } */

@@ -70,7 +70,7 @@ const Auth = (function () {
                 /* Le texte précisait encore que les dossiers et la
                    messagerie restaient dans le navigateur : c'était vrai
                    avant le passage au serveur, plus maintenant. */
-                ? 'Comptes, dossiers et messagerie réels. Paiements à venir.'
+                ? 'Comptes, dossiers et messagerie réels. Accès gratuit en cours.'
                 : 'Aucun serveur : la connexion ne fonctionne pas. Démarrez serveur/server.js puis ouvrez http://localhost:3000.') +
             '</span>';
 
@@ -106,6 +106,12 @@ const Auth = (function () {
             btnNouveau = '<li class="nav-nouveau"><a href="' + VYR.prefixe() + 'nouveau-dossier.html" class="btn btn-primary btn-nouveau">+ Nouveau dossier</a></li>';
         }
 
+        /* Lien d'administration : seulement pour les comptes marqués
+           est_admin côté serveur (le droit est revérifié par l'API). */
+        const lienAdmin = (u && u.estAdmin)
+            ? '<a href="' + VYR.prefixe() + 'admin.html">Administration</a>'
+            : '';
+
         let items = '';
 
         if (!u) {
@@ -131,6 +137,7 @@ const Auth = (function () {
                         '<button class="btn-user" aria-haspopup="true">' + initiales(u.nom) + '</button>' +
                         '<div class="menu-utilisateur-liste">' +
                             '<a href="' + VYR.prefixe() + 'compte.html">Mon compte</a>' +
+                            lienAdmin +
                             '<button class="deconnexion">Déconnexion</button>' +
                         '</div>' +
                     '</div>' +
@@ -146,7 +153,9 @@ const Auth = (function () {
                hors de l'écran sur un ordinateur portable. Le mot vient
                donc de Api, jamais de la clé brute de la base. */
             let badgeAb;
-            if (ab.statut === 'actif') {
+            if (ab.accesGratuit) {
+                badgeAb = '<span class="badge-ab badge-ab-actif">Gratuit</span>';
+            } else if (ab.statut === 'actif') {
                 badgeAb = '<span class="badge-ab badge-ab-actif">Actif</span>';
             } else if (ab.statut === 'essai') {
                 badgeAb = '<span class="badge-ab badge-ab-actif">Essai · ' + (ab.joursRestants || 0) + ' j</span>';
@@ -166,6 +175,7 @@ const Auth = (function () {
                         '<button class="btn-user" aria-haspopup="true">' + initiales(u.nom) + '</button>' +
                         '<div class="menu-utilisateur-liste">' +
                             '<a href="' + VYR.prefixe() + 'compte.html">Mon compte</a>' +
+                            lienAdmin +
                             '<button class="deconnexion">Déconnexion</button>' +
                         '</div>' +
                     '</div>' +

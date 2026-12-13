@@ -25,6 +25,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const sessions = require('./sessions');
+const config = require('./config');
 const { un, tout } = require('./db');
 const conversations = require('./conversations');
 const {
@@ -51,6 +52,9 @@ function profil(u) {
         email: u.email,
         telephone: u.telephone || '',
         pays: u.pays || '',
+        adresse: u.adresse || '',
+        ville: u.ville || '',
+        estAdmin: !!u.est_admin,
         creeLe: u.cree_le
     };
 }
@@ -91,7 +95,17 @@ function profilTransitaireDe(u) {
         noteMoyenne: t.note_moyenne || 0,
         nombreAvis: t.nombre_avis || 0,
         delaiReponseHeures: t.delai_reponse_heures || 48,
-        abonnement: ab ? { statut: ab.statut, debut: ab.debut, fin: ab.fin } : null
+        abonnement: (ab || config.accesGratuitActif())
+            ? {
+                statut: ab ? ab.statut : 'essai',
+                debut: ab ? ab.debut : null,
+                fin: ab ? ab.fin : null,
+                /* Accès gratuit en cours : le front traite le compte
+                   comme en règle, même si l'essai est échu. */
+                accesGratuit: config.accesGratuitActif(),
+                jusquAu: config.accesGratuitJusquAu
+            }
+            : null
     };
 }
 

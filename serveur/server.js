@@ -74,10 +74,17 @@ app.use('/api', require('./routes/auth'));
    ce dernier exige une session sur toutes les routes /api qui le
    traversent, y compris /api/estimation (publique). */
 app.use('/api', require('./routes/suivi'));
+/* Contact est public, et l'administration a sa propre garde : les
+   deux passent AVANT le routeur des dossiers, qui exige une session
+   sur tout ce qu'il traverse. */
+app.use('/api', require('./routes/contact'));
 app.use('/api', require('./routes/dossiers'));
 app.use('/api', require('./routes/documents').router);
 app.use('/api', require('./routes/messagerie'));
 app.use('/api', require('./routes/paiement'));
+/* En dernier : son middleware s'applique à tout ce qui le traverse,
+   il ne doit donc pas passer devant les autres routeurs. */
+app.use('/api', require('./routes/admin'));
 
 /* Toute route /api/ inconnue doit renvoyer du JSON, jamais l'index :
    sinon le front verrait du HTML en attendant du JSON. */
@@ -88,7 +95,7 @@ app.use('/api', (req, res) => {
 /* ------------------------------------------------------------
    Fichiers téléversés : hors du dossier servi
    ------------------------------------------------------------ */
-const DOSSIER_TELEVERS = path.join(__dirname, 'donnees', 'fichiers');
+const DOSSIER_TELEVERS = process.env.VYR_FICHIERS || path.join(__dirname, 'donnees', 'fichiers');
 
 /* Même si un fichier échappait au filtre d'extension, il ne sera
    jamais exécuté ni interprété : type imposé, nosniff, sandbox.

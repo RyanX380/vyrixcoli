@@ -22,7 +22,9 @@ const fs = require('node:fs');
 
 const config = require('./config');
 
-const DOSSIER = path.join(__dirname, 'donnees', 'fichiers');
+/* VYR_FICHIERS permet de placer les justificatifs sur un disque
+   persistant (volume Railway) au lieu du dossier du projet. */
+const DOSSIER = process.env.VYR_FICHIERS || path.join(__dirname, 'donnees', 'fichiers');
 if (!fs.existsSync(DOSSIER)) fs.mkdirSync(DOSSIER, { recursive: true });
 
 /* Types réellement acceptés. Une liste blanche, pas une liste noire :

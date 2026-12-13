@@ -65,6 +65,17 @@
                         <div id="erreur-connexion" class="alerte alerte-danger" style="display:none; margin-bottom:var(--espace-md);"></div>
                         <button type="submit" class="btn btn-primary">Se connecter</button>
                     </form>
+                    <div style="margin-top:var(--espace-md);">
+                        <button type="button" class="lien-bascule" id="ouvrir-oublie">Mot de passe oublié ?</button>
+                        <form id="form-oublie" style="display:none; margin-top:var(--espace-md);">
+                            <label>
+                                E-mail du compte
+                                <input type="email" id="oublie-email" class="form-input" placeholder="votre@email.com" required>
+                            </label>
+                            <button type="submit" class="btn btn-secondary" id="btn-oublie">Recevoir un lien</button>
+                            <div id="msg-oublie" style="margin-top:var(--espace-sm);"></div>
+                        </form>
+                    </div>
                 </div>
 
                 <!-- ==================== INSCRIPTION ==================== -->
@@ -351,6 +362,7 @@
     <script src="../js/notifications.js" defer></script>
     <script src="../js/routage.js" defer></script>
 <script src="../js/script.js" defer></script>
+    <script src="../js/oublie.js" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         /* ================= Constantes & utilitaires ================= */

@@ -43,7 +43,11 @@
             if (!ab) return;
 
             /* Bandeau spécifique. */
-            if (ab.statut === 'suspendu') {
+            if (ab.accesGratuit) {
+                bandeau('<strong>Accès gratuit</strong> jusqu\'au <strong>' +
+                    (ab.jusquAu || 'nouvel ordre') + '</strong> : aucun paiement ne vous sera demandé ' +
+                    'pendant cette période.', 'succes');
+            } else if (ab.statut === 'suspendu') {
                 bandeau('<strong>Compte suspendu.</strong> Le délai de ' +
                     (CONFIG.DELAI_PAIEMENT_JOURS || 30) + ' jours est écoulé' +
                     (ab.joursRetard ? ' depuis ' + ab.joursRetard + ' jour' + (ab.joursRetard > 1 ? 's' : '') : '') +
@@ -90,7 +94,11 @@
                 '<p style="color:var(--gris-clair); margin-bottom:var(--espace-xl);">' +
                 'Accès à la plateforme, réception de nouveaux dossiers, messagerie, tableau de bord.</p>';
 
-            if (ab.statut === 'actif') {
+            if (ab.accesGratuit) {
+                statutEl.innerHTML +=
+                    '<div class="alerte alerte-success" style="text-align:left;"><span>Accès <strong>gratuit</strong> ' +
+                    'jusqu\'au ' + (ab.jusquAu || 'nouvel ordre') + '. Le paiement sera réactivé ensuite.</span></div>';
+            } else if (ab.statut === 'actif') {
                 statutEl.innerHTML +=
                     '<div class="alerte alerte-success" style="text-align:left;"><span>Abonnement <strong>actif</strong> ' +
                     'du ' + (ab.debut || '—') + ' au ' + (ab.fin || '—') + '</span></div>';
@@ -278,6 +286,18 @@
             const ab = await chargerStatut();
             if (!ab) return;
             afficherStatut(ab);
+
+            /* Paiement laissé de côté : accès libre pendant la période
+               décidée par le serveur (voir ACCES_GRATUIT_JUSQU_AU). */
+            if (ab.accesGratuit) {
+                const note = document.createElement('div');
+                note.className = 'alerte alerte-info';
+                note.innerHTML = '<span>Aucun paiement n\'est demandé pendant la période d\'accès gratuit. ' +
+                    'Le formulaire reviendra une fois le prestataire de paiement branché.</span>';
+                contenu.appendChild(note);
+                await afficherHistorique();
+                return;
+            }
 
             if (ab.statut === 'actif') {
                 /* Déjà abonné : proposer le renouvellement. */

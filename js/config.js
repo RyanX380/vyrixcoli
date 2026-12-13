@@ -312,24 +312,9 @@ const CONFIG = {
             aib: 0.010   /* Acompte Assis sur le Bénéfice (1 % ; 3 % dans certains cas) */
         },
 
-        /* Le prélèvement communautaire dépend de l'ORIGINE de la
-           marchandise, non du pays de destination :
-             origine UEMOA  -> PCS, 0,8 %
-             origine CEDEAO -> PC,  0,5 %
-             origine UE     -> PS,  0,2 %
-             ailleurs       -> aucun de ces trois.
-           L'ancienne version les appliquait tous à plat. */
-        prelevements: {
-            pcs: 0.008,
-            pc: 0.005,
-            ps: 0.002
-        },
-        origines: [
-            { id: 'uemoa', libelle: 'Pays de l\'UEMOA', prelevement: 'pcs' },
-            { id: 'cedeao', libelle: 'Autre pays de la CEDEAO', prelevement: 'pc' },
-            { id: 'ue', libelle: 'Union européenne', prelevement: 'ps' },
-            { id: 'autres', libelle: 'Autre pays (hors UEMOA, CEDEAO et UE)', prelevement: null }
-        ],
+        /* Les prélèvements communautaires (PCS, PC, PUA, PC-AES) ne
+           sont plus ici : ils dépendent de l'origine ET de la destination.
+           Voir js/taxes.js. */
 
         /* Montant fixe, par déclaration. */
         redevanceInformatique: 10000,

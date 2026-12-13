@@ -1051,9 +1051,12 @@ async function api(chemin, options) {
         return Math.floor(ms / 86400000);
     }
 
-    /* Le compte est-il « en règle » ? Un essai non échu compte. */
+    /* Le compte est-il « en règle » ? Un essai non échu compte.
+       Pendant la période d'accès gratuit décidée par le serveur,
+       tout compte est en règle, même si son essai est échu. */
     function abonnementEnRegle(ab) {
         if (!ab) return false;
+        if (ab.accesGratuit) return true;
         return ab.statut === 'actif' || ab.statut === 'essai';
     }
 
@@ -1089,20 +1092,23 @@ async function api(chemin, options) {
 
         const ab = t.abonnement;
         const ecart = joursAvantEcheance(ab.fin);
+        /* Accès gratuit : on garde le statut réel pour l'information,
+           mais le compte reste en règle (abonnementEnRegle). */
+        const gratuit = { accesGratuit: !!ab.accesGratuit, jusquAu: ab.jusquAu || null };
 
         if (ab.statut === 'essai' && ab.fin && ecart < 0) {
             /* Délai dépassé sans paiement : compte suspendu. On renvoie
                l'échéance pour que l'interface affiche le retard. */
-            return { statut: 'suspendu', debut: ab.debut, fin: ab.fin,
-                     joursRetard: -ecart };
+            return Object.assign({ statut: 'suspendu', debut: ab.debut, fin: ab.fin,
+                     joursRetard: -ecart }, gratuit);
         }
         if (ab.statut === 'actif' && ab.fin && ecart < 0) {
-            return { statut: 'expire', debut: ab.debut, fin: ab.fin,
-                     joursRetard: -ecart };
+            return Object.assign({ statut: 'expire', debut: ab.debut, fin: ab.fin,
+                     joursRetard: -ecart }, gratuit);
         }
         /* aborté jusqu'au statut « essai » inclus : le compte est en règle */
-        return { debut: ab.debut, fin: ab.fin, statut: ab.statut,
-                 joursRestants: ecart === null ? null : Math.max(0, ecart) };
+        return Object.assign({ debut: ab.debut, fin: ab.fin, statut: ab.statut,
+                 joursRestants: ecart === null ? null : Math.max(0, ecart) }, gratuit);
     }
 
     function historiquePaiements(transitaireId) {
@@ -1469,12 +1475,63 @@ async function api(chemin, options) {
         return r.dossiers || [];
     }
 
+    /* ---------- Profil (serveur) ---------- */
+
+    /* Enregistre les modifications de profil et met à jour la session
+       en mémoire, pour que le menu et la page restent cohérents. */
+    async function majProfil(donnees) {
+        if (!estSurServeur() || !estConnecte()) {
+            throw new Error('La modification du profil nécessite le serveur.');
+        }
+        const r = await api('/api/moi', { methode: 'PUT', corps: donnees });
+        if (r.utilisateur) {
+            const precedent = window.__VYR_SESSION__ || {};
+            window.__VYR_SESSION__ = {
+                utilisateur: r.utilisateur,
+                donnees: precedent.donnees || { dossiers: [], demandes: [] }
+            };
+        }
+        return r;
+    }
+
+    /* ---------- Mot de passe oublié (serveur) ---------- */
+    async function motDePasseOublie(email) {
+        if (!estSurServeur()) throw new Error('Cette action nécessite le serveur.');
+        return api('/api/mot-de-passe/oublie', { methode: 'POST', corps: { email: email } });
+    }
+
+    async function reinitialiserMotDePasse(jeton, nouveau) {
+        if (!estSurServeur()) throw new Error('Cette action nécessite le serveur.');
+        return api('/api/mot-de-passe/reinitialiser', {
+            methode: 'POST', corps: { jeton: jeton, nouveau: nouveau }
+        });
+    }
+
+    /* ---------- Contact (serveur) ---------- */
+    async function envoyerContact(donnees) {
+        if (!estSurServeur()) throw new Error('Le formulaire nécessite le serveur.');
+        return api('/api/contact', { methode: 'POST', corps: donnees });
+    }
+
+    /* ---------- Administration (serveur) ----------
+       Point d'entrée unique : les routes /api/admin/* vérifient
+       elles-mêmes le droit d'administration. */
+    async function admin(chemin, options) {
+        const o = options || {};
+        return api('/api/admin' + chemin, {
+            methode: o.methode || 'GET',
+            corps: o.corps
+        });
+    }
+
     /* ---------- Exposition ---------- */
     return {
         // Auth
         inscrire, connecter, deconnecter, utilisateurCourant,
         estSurServeur, utilisateurInjecte,
-        changerMotDePasse, rafraichirMessagerie, envoyerDocuments,
+        changerMotDePasse, majProfil, motDePasseOublie, reinitialiserMotDePasse,
+        rafraichirMessagerie, envoyerDocuments,
+        envoyerContact, admin,
         supprimerDocument, supprimerDocumentLocal,
         // Transitaires
         listerTransitaires, listerTransitairesCompatibles, transitaireParId,

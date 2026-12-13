@@ -21,6 +21,8 @@
     <meta property="og:locale" content="fr_FR">
     <meta property="og:title" content="Suivre un colis importé — VyRixcoli">
     <meta property="og:description" content="Suivez votre colis étape par étape : expédié, en transit, à la douane puis livré, dans toute l'UEMOA.">
+    <meta property="og:image" content="https://vyrixcoli.netlify.app/images/hero.jpg">
+    <meta property="og:url" content="https://vyrixcoli.netlify.app/pages/suivi.html">
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
@@ -39,8 +41,8 @@
 
                 <!-- Colonne gauche : titre, formulaire, résumé -->
                 <div class="suivi-hero-infos">
-                    <h1 class="suivi-hero-titre">Suivre un colis</h1>
-                    <p class="suivi-hero-sous-titre">Date de commande, pays d'expédition, pays de destination : c'est tout. Le numéro de suivi s'affiche en résultat.</p>
+                    <h1 class="suivi-hero-titre">Estimer le délai d’un colis</h1>
+                    <p class="suivi-hero-sous-titre">Date de commande, pays d'expédition, pays de destination : c'est tout. Vous obtenez une estimation de délai, pas la position réelle de votre colis.</p>
 
                     <form class="suivi-form" id="form-suivi-page" novalidate>
                         <div class="suivi-form-ligne">
@@ -77,7 +79,7 @@
                                 </select>
                             </label>
                         </div>
-                        <button type="submit" class="btn btn-primary suivi-form-btn">Suivre</button>
+                        <button type="submit" class="btn btn-primary suivi-form-btn">Estimer le délai</button>
                         <p class="suivi-form-erreur" id="suivi-erreur" style="display:none;" role="alert"></p>
                         <p class="suivi-form-aide" id="suivi-aide">Estimation indicative et gratuite — aucun compte requis.</p>
                     </form>
@@ -87,8 +89,8 @@
 
                     <!-- Résumé du colis -->
                     <div class="suivi-resume" id="suivi-resume" style="display:none;">
-                        <div class="suivi-resume-ligne" id="ligne-numero" style="display:none;">
-                            <span class="suivi-resume-label">Numéro de suivi</span>
+                        <div class="suivi-resume-ligne" id="ligne-numero" hidden style="display:none;">
+                            <span class="suivi-resume-label">Numéro de dossier</span>
                             <span class="suivi-resume-valeur" id="resume-numero">—</span>
                         </div>
                         <div class="suivi-resume-ligne">
@@ -107,7 +109,7 @@
                             <span class="suivi-resume-label">Livraison estimée</span>
                             <span class="suivi-resume-valeur" id="resume-estimation">—</span>
                         </div>
-                        <div class="suivi-resume-ligne">
+                        <div class="suivi-resume-ligne" id="ligne-statut" style="display:none;">
                             <span class="suivi-resume-label">Statut</span>
                             <span id="resume-statut"><span class="badge transit" id="statut-badge">En transit</span></span>
                         </div>
@@ -143,7 +145,7 @@
                         <h2>Trajet du colis</h2>
                         <div class="suivi-carte-haut">
                             <div>
-                                <div class="suivi-carte-label">Statut actuel</div>
+                                <div class="suivi-carte-label">Statut du dossier</div>
                                 <span class="badge transit" id="statut-badge-carte">En transit</span>
                             </div>
                             <div class="suivi-carte-droite">

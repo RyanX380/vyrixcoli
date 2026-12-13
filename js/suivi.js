@@ -221,11 +221,18 @@
         if (aide && avecDossiers) {
             aide.textContent = 'Recherche dans vos dossiers : date de commande, pays d’expédition, pays de destination.';
         }
+        /* Le visiteur obtient une estimation de délai ; le titulaire
+           d'un compte recherche dans ses dossiers. */
+        const LIBELLE_BOUTON = avecDossiers ? 'Rechercher' : 'Estimer le délai';
 
         /* ---------- Soumission ---------- */
         const form = document.getElementById('form-suivi-page');
         const champDate = document.getElementById('suivi-date');
         if (champDate) champDate.max = aujourdhui();
+        if (form) {
+            const b = form.querySelector('button[type=submit]');
+            if (b) b.textContent = LIBELLE_BOUTON;
+        }
 
         if (form) {
             form.addEventListener('submit', async function (e) {
@@ -256,7 +263,7 @@
                 } catch (err) {
                     afficherErreur(err.message || 'Impossible de calculer le suivi.');
                 } finally {
-                    if (bouton) { bouton.disabled = false; bouton.textContent = 'Suivre'; }
+                    if (bouton) { bouton.disabled = false; bouton.textContent = LIBELLE_BOUTON; }
                 }
             });
         }
@@ -266,10 +273,15 @@
            ============================================================ */
         function afficherEstimation(e) {
             statutCourant = null;
+            if (intervalId) { clearInterval(intervalId); intervalId = null; }
             montrer('ligne-numero', false);
+            montrer('ligne-statut', false);
             montrer('suivi-resultats', false);
             montrer('suivi-resume', true);
-            montrer('tracking-result-page', true);
+            /* Visiteur : une estimation de délai, rien de plus. Pas de
+               statut simulé, pas de compte à rebours, pas de frise de
+               suivi : une date et deux pays ne localisent pas un colis. */
+            montrer('tracking-result-page', false);
 
             set('resume-trajet', e.origineNom + ' → ' + e.destinationNom);
             set('resume-mode', libelleMode(e.mode) +
@@ -277,15 +289,11 @@
             set('resume-contenu', 'Commande du ' + frDate(e.dateCommande));
             set('resume-estimation', 'entre le ' + frDate(e.dateDebut) +
                 ' et le ' + frDate(e.dateFin));
-            badge('statut-badge', 'Estimation indicative', 'transit');
-            badge('statut-badge-carte', 'Estimation indicative', 'transit');
             montrer('resume-arrivee', false);
-            majFrise(1);
 
             dessinerTrajet(e.origine, (CONFIG.PAYS || {})[e.destination], e.mode, null);
-            demarrerCompte(e.dateFin, false);
 
-            const zone = document.getElementById('tracking-result-page');
+            const zone = document.getElementById('suivi-resume');
             if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             annoncer('Estimation : ' + e.origineNom + ' vers ' + e.destinationNom +
                 ', ' + libelleMode(e.mode).toLowerCase() +
@@ -369,6 +377,7 @@
 
             montrer('suivi-resultats', false);
             montrer('ligne-numero', true);
+            montrer('ligne-statut', true);
             montrer('suivi-resume', true);
             montrer('tracking-result-page', true);
 

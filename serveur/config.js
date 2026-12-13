@@ -68,6 +68,20 @@ config.cookieSecur = config.environnement === 'production';
 config.devise = process.env.DEVISE || 'FCFA';
 config.abonnementMensuel = Number(process.env.PRIX_ABONNEMENT) || 5000;
 
+/* Accès gratuit : le paiement de l'abonnement est laissé de côté
+   jusqu'à cette date (incluse), le temps de brancher un prestataire.
+   Pendant cette période un transitaire est traité comme en règle,
+   même si son essai est échu. ACCES_GRATUIT_JUSQU_AU=0 coupe le mode. */
+const finAccesGratuit = process.env.ACCES_GRATUIT_JUSQU_AU !== undefined
+    ? process.env.ACCES_GRATUIT_JUSQU_AU
+    : '2027-01-13';
+config.accesGratuitJusquAu = (finAccesGratuit && finAccesGratuit !== '0')
+    ? finAccesGratuit : null;
+config.accesGratuitActif = function () {
+    return !!config.accesGratuitJusquAu &&
+        new Date().toISOString().slice(0, 10) <= config.accesGratuitJusquAu;
+};
+
 /* Circuit de paiement « démonstration » : sans prestataire réel,
    la confirmation ne peut venir que du client. C'est toléré hors
    production pour les essais, mais INTERDIT en production — il
@@ -89,5 +103,11 @@ config.proxiesDeConfiance = new Set(
         .map(s => s.trim().replace(/^::ffff:/i, ''))
         .filter(s => s && s.toLowerCase() !== 'aucun')
 );
+
+/* Adresse publique du site : sert aux liens envoyés par e-mail
+   (réinitialisation du mot de passe). En production, la régler sur
+   l'adresse que voient les visiteurs. */
+config.urlPublique = (process.env.VYR_URL_PUBLIQUE ||
+    ('http://localhost:' + config.port)).replace(/\/+$/, '');
 
 module.exports = config;

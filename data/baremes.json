@@ -1,0 +1,67 @@
+{
+  "mise_a_jour": "2026-10-14",
+  "source": "Brochure officielle de la Direction Generale des Douanes du Benin, page 27 — https://douanes.gouv.bj/storage/2020/10/brochure-douane2-mobile.pdf",
+  "avertissement": "Taux conformes a ce document, date de 2020 : a faire confirmer aupres de la Douane avant toute mise en ligne. Le DROIT DE DOUANE n'y figure pas : il depend du code SH de la marchandise, dans le TEC. Il n'est pas invente ici, et le simulateur demande ce taux a l'utilisateur.",
+  "redevances_sur_valeur_en_douane": {
+    "RS": {
+      "nom": "Redevance Statistique",
+      "taux": 0.01
+    },
+    "RAU": {
+      "nom": "Redevance d'Amenagement Urbain",
+      "taux": 0.005
+    },
+    "AIB": {
+      "nom": "Acompte Assis sur le Benefice",
+      "taux": 0.01,
+      "note": "1 %, ou 3 % selon le cas"
+    }
+  },
+  "montants_fixes": {
+    "RI": {
+      "nom": "Redevance Informatique",
+      "montant": 10000,
+      "unite": "FCFA",
+      "note": "par declaration"
+    }
+  },
+  "prelevement_communautaire": {
+    "_explication": "Importations au Bénin ; cumulables selon l'origine.",
+    "PCS": {
+      "taux": 0.008,
+      "origine": "tiers à l'UEMOA"
+    },
+    "PC": {
+      "taux": 0.005,
+      "origine": "tiers à la CEDEAO"
+    },
+    "PS": {
+      "taux": 0.002,
+      "origine": "tiers à l'Union africaine"
+    }
+  },
+  "tva_par_pays": {
+    "BJ": 0.18,
+    "BF": 0.18,
+    "CI": 0.18,
+    "GW": 0.15,
+    "ML": 0.18,
+    "NE": 0.19,
+    "SN": 0.18,
+    "TG": 0.18
+  },
+  "droit_de_douane": {
+    "valeur": null,
+    "explication": "Non couvert par la brochure : depend du code SH dans le TEC (Tarif Exterieur Commun). L'utilisateur saisit le taux dans le simulateur.",
+    "exemple_de_la_brochure": {
+      "code_sh": "1905.20.00.00",
+      "produit": "pain d'epices",
+      "taux": 0.2
+    }
+  },
+  "indicatifs_non_douaniers": {
+    "_explication": "Ces montants ne dependent pas de la douane mais du transporteur choisi. Ils restent indicatifs.",
+    "fraisDossier": 2500,
+    "transportParKg": 1200
+  }
+}

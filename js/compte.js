@@ -75,10 +75,6 @@
             '</form>' +
         '</fieldset>';
 
-        html += '<div style="margin-top:var(--espace-xl); padding-top:var(--espace-lg); border-top:1px solid var(--bordure);">' +
-            '<p style="font-size:.8rem; color:var(--gris-clair);">Les modifications de profil ne sont pas encore enregistrées sur le serveur.</p>' +
-        '</div>';
-
         document.getElementById('contenu-compte').innerHTML = html;
 
         /* ---------- Mot de passe ---------- */
@@ -127,12 +123,40 @@
             selPays.value = u.pays || '';
         }
 
-        // Soumission
+        // Soumission : le profil est enregistré sur le serveur
         const form = document.getElementById('form-profil');
         if (form) {
-            form.addEventListener('submit', function (e) {
+            form.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                alert('Profil enregistré (démonstration). Les modifications ne sont pas persistées.');
+                const donnees = {
+                    nom: document.getElementById('profil-nom').value,
+                    email: document.getElementById('profil-email').value,
+                    telephone: document.getElementById('profil-telephone').value,
+                    pays: document.getElementById('profil-pays').value,
+                    adresse: document.getElementById('profil-adresse').value,
+                    ville: document.getElementById('profil-ville').value
+                };
+
+                let msg = document.getElementById('msg-profil');
+                if (!msg) {
+                    msg = document.createElement('div');
+                    msg.id = 'msg-profil';
+                    msg.style.marginTop = 'var(--espace-md)';
+                    form.appendChild(msg);
+                }
+
+                const bouton = form.querySelector('button[type=submit]');
+                if (bouton) { bouton.disabled = true; bouton.textContent = 'Enregistrement…'; }
+                try {
+                    const r = await Api.majProfil(donnees);
+                    msg.innerHTML = '<div class="alerte alerte-success"><span>' +
+                        (r.message || 'Profil enregistré.') + '</span></div>';
+                } catch (err) {
+                    msg.innerHTML = '<div class="alerte alerte-danger"><span>' +
+                        err.message + '</span></div>';
+                } finally {
+                    if (bouton) { bouton.disabled = false; bouton.textContent = 'Enregistrer'; }
+                }
             });
         }
     });

@@ -26,8 +26,15 @@ Puis ouvrir http://localhost:3000.
 | `NODE_ENV` | `production` active les cookies sécurisés et exige `SECRET_SESSION`. Défaut : `developpement`. |
 | `PORT` | Port d'écoute du serveur (défaut : 3000). |
 | `VYR_PAIE_DEMO` | `1` autorise le paiement de démonstration (y compris en production), `0` le désactive. Sans variable : actif hors production, désactivé en production. |
+| `ACCES_GRATUIT_JUSQU_AU` | Date (AAAA-MM-JJ) de fin de l'accès gratuit : le paiement est laissé de côté jusque-là. Défaut : `2027-01-13`. `0` coupe le mode gratuit. |
+| `RESEND_API_KEY` | Clé API Resend pour les e-mails (mot de passe oublié, contact). Sans elle, aucun e-mail n'est envoyé. |
+| `EMAIL_EXPEDITEUR` | Adresse d'envoi vérifiée chez Resend. |
+| `EMAIL_NOM_EXPEDITEUR` | Nom affiché dans l'e-mail (défaut : `VyRixcoli`). |
+| `EMAIL_ADMIN` | Destinataire des messages de contact (défaut : `EMAIL_EXPEDITEUR`). |
+| `VYR_URL_PUBLIQUE` | Adresse publique du site, utilisée dans les liens envoyés par e-mail (défaut : `http://localhost:<PORT>`). |
 | `PROXIES_DE_CONFIANCE` | IP des proxies autorisés à transmettre `X-Forwarded-For` (défaut : `127.0.0.1,::1` ; `aucun` ignore l'en-tête). |
 | `VYR_BDD` | Chemin de la base SQLite (défaut : `serveur/donnees/vyrixcoli.db`). |
+| `VYR_FICHIERS` | Dossier des justificatifs téléversés (défaut : `serveur/donnees/fichiers`). Sur un hébergeur sans disque persistant, monter un volume et pointer ici. |
 
 ## Comptes de démonstration
 
@@ -49,9 +56,10 @@ node _dev/preparer-demo.js
 cd serveur && npm test
 ```
 
-**239 vérifications sur 6 suites** : `auth`, `securite`, `dossiers`,
-`documents`, `messagerie`, `estimation`. Chaque suite utilise une base jetable
-dans le dossier temporaire : les données réelles ne sont jamais touchées.
+**298 vérifications sur 9 suites** : `auth`, `securite`, `dossiers`,
+`documents`, `messagerie`, `estimation`, `taxes`, `admin`, `emails`. Chaque
+suite utilise une base jetable dans le dossier temporaire : les données réelles
+ne sont jamais touchées.
 
 ## Déploiement avec Netlify
 
@@ -65,14 +73,20 @@ passer Netlify en proxy.
 Créer un **Web Service** avec :
 
 - Langage : **Node**
-- Build Command : `cd serveur && npm install`
-- Start Command : `cd serveur && npm run start:demo`
+- Root Directory : **vide** (le `package.json` à la racine permet à
+  Railpack de détecter Node ; sans lui, `npm` n’existe pas pendant le build)
+- Build Command : `npm run build`
+- Start Command : `npm run start`
 - Variables : `NODE_ENV=production`, `SECRET_SESSION=<secret 32 octets>`,
   `VYR_PAIE_DEMO=1`, `PORT=<port fourni par l'hébergeur>`
 
 `start:demo` installe le jeu fictif si la base est vide : cela couvre les
 hébergements sans disque persistant. Les comptes créés pendant la démo
 disparaissent au redémarrage — c'est attendu.
+
+Pour conserver les données entre deux déploiements, monter un **volume** sur
+l'hébergeur et régler `VYR_BDD` et `VYR_FICHIERS` dessus, par exemple
+`/data/vyrixcoli.db` et `/data/fichiers`.
 
 ### 2. Netlify
 
@@ -88,6 +102,38 @@ connexion rebondirait.
 
 `PROXIES_DE_CONFIANCE` doit être réglé sur l'hébergeur du serveur pour
 que la limitation de débit voie la vraie IP du visiteur.
+
+## Accès gratuit
+
+Le paiement de l'abonnement transitaire est laissé de côté jusqu'au
+`ACCES_GRATUIT_JUSQU_AU` (un mois par défaut) : pendant cette période, tous les
+comptes sont traités comme en règle et aucun paiement n'est demandé. La page
+Abonnement affiche la date de fin ; le formulaire de paiement revient ensuite.
+Aucun prestataire Mobile Money n'est branché à ce jour.
+
+## Administration
+
+```bash
+node _dev/creer-admin.js votre-email@exemple.com        # donne le droit admin
+node _dev/creer-admin.js votre-email@exemple.com --retirer
+```
+
+Le compte connecté voit alors le lien **Administration** dans son menu
+(`/pages/admin.html`). L'interface permet de :
+
+- vérifier ou refuser un transitaire (il devient visible par les clients une
+  fois vérifié) ;
+- lire les messages du formulaire de contact ;
+- réinitialiser un mot de passe oublié (mot de passe temporaire affiché une
+  seule fois, à transmettre soi-même).
+
+Les messages de contact sont enregistrés en base et notifiés par e-mail à
+`EMAIL_ADMIN` si Resend est configuré.
+
+Depuis la page Connexion, « Mot de passe oublié ? » envoie un lien de
+réinitialisation valable une heure (nécessite `RESEND_API_KEY`). Sans
+fournisseur d'e-mail, l'administrateur peut toujours générer un mot de passe
+temporaire depuis cette page.
 
 ## ⚠️ Démonstration
 

@@ -234,27 +234,36 @@ router.get('/paiement/prestataires', (req, res) => {
 router.get('/abonnement/statut', (req, res) => {
     const u = req.utilisateur;
     const ab = un('SELECT * FROM abonnements WHERE transitaire_id = ?', u.id);
+
+    /* Accès gratuit en cours : le paiement est laissé de côté. Le
+       statut réel reste renvoyé, mais le front n'affiche pas le
+       formulaire de paiement. */
+    const gratuit = {
+        accesGratuit: config.accesGratuitActif(),
+        jusquAu: config.accesGratuitJusquAu
+    };
+
     if (!ab) {
-        return res.json({ statut: 'aucun', joursRestants: 0 });
+        return res.json(Object.assign({ statut: 'aucun', joursRestants: 0 }, gratuit));
     }
     const ecart = joursAvantEcheance(ab.fin);
 
     if (ab.statut === 'essai' && ab.fin && ecart < 0) {
-        return res.json({
+        return res.json(Object.assign({
             statut: 'suspendu', debut: ab.debut, fin: ab.fin,
             joursRetard: -ecart
-        });
+        }, gratuit));
     }
     if (ab.statut === 'actif' && ab.fin && ecart < 0) {
-        return res.json({
+        return res.json(Object.assign({
             statut: 'expire', debut: ab.debut, fin: ab.fin,
             joursRetard: -ecart
-        });
+        }, gratuit));
     }
-    return res.json({
+    return res.json(Object.assign({
         debut: ab.debut, fin: ab.fin, statut: ab.statut,
         joursRestants: ecart === null ? null : Math.max(0, ecart)
-    });
+    }, gratuit));
 });
 
 module.exports = router;

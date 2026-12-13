@@ -56,6 +56,10 @@
 
         form.addEventListener('submit', function (e) {
             e.preventDefault();
+            /* Le calcul est suspendu tant que les taux ne sont pas
+               confirmés : le bouton est désactivé dans la page. */
+            const bouton = document.getElementById('btn-estimer');
+            if (bouton && bouton.disabled) return;
             const pays = document.getElementById('pays').value;
             const origine = document.getElementById('origine').value;
             const valeur = parseFloat(document.getElementById('valeur').value) || 0;
@@ -81,11 +85,14 @@
             const rau = base * taux.redevances.rau;
             const aib = base * taux.redevances.aib;
 
-            /* Un seul prélèvement communautaire, selon l'ORIGINE. */
-            const regle = (taux.origines || []).find(o => o.id === origine) || { prelevement: null };
-            const clePrelevement = regle.prelevement;
-            const tauxPrelevement = clePrelevement ? (taux.prelevements[clePrelevement] || 0) : 0;
-            const prelevement = base * tauxPrelevement;
+            /* Prélèvements communautaires : matrice ORIGINE x DESTINATION
+               (PCS, PC, PUA ; PC-AES réservé aux destinations AES).
+               Voir js/taxes.js. */
+            const lignesPrel = (window.VYR_TAXES ? VYR_TAXES.prelevements(origine, pays) : [])
+                .map(l => ({ cle: l.cle, t: l.taux, m: base * l.taux, aConfirmer: l.aConfirmer }));
+            const prelevement = lignesPrel.reduce((s, l) => s + l.m, 0);
+            const avertissementPrel = window.VYR_TAXES
+                ? VYR_TAXES.avertissement(origine, pays) : null;
 
             const ri = taux.redevanceInformatique;
             const transport = poids * taux.transportParKg;
@@ -97,16 +104,11 @@
             const baseTva = base + dd + rs + rau + aib + prelevement;
             const tva = baseTva * tauxTva;
 
-            const total = Math.round((baseTva + tva + ri + frais + transport) * majoration);
+            /* Total = droits et taxes seuls. Transport et dossier hors total. */
+            const total = Math.round(dd + prelevement + rs + rau + aib + tva + ri);
 
             document.getElementById('total-estime').textContent =
                 total.toLocaleString('fr-FR') + ' ' + CONFIG.DEVISE;
-
-            const NOMS = {
-                pcs: 'Prélèvement Comm. de Solidarité',
-                pc: 'Prélèvement Communaute',
-                ps: 'Prélèvement de Solidarité'
-            };
 
             const detail = document.getElementById('detail');
             let html = ligne(
@@ -115,21 +117,21 @@
                     : 'Droits de douane — taux non renseigné',
                 Math.round(dd));
 
-            if (clePrelevement) {
-                html += ligne(NOMS[clePrelevement] + ' (' + formaterTaux(tauxPrelevement) + ' %)', Math.round(prelevement));
+            lignesPrel.forEach(l => {
+                const nom = VYR_TAXES.LIBELLES[l.cle] + (l.aConfirmer ? ' — à confirmer' : '');
+                html += ligne(nom + ' (' + formaterTaux(l.t) + ' %)', Math.round(l.m));
+            });
+            if (avertissementPrel) {
+                html += '<tr><td colspan="2" style="padding:var(--espace-sm); font-size:.8rem; color:var(--gris-clair);">' +
+                    avertissementPrel + '</td></tr>';
             }
             html += ligne('Redevance Statistique (' + formaterTaux(taux.redevances.rs) + ' %)', Math.round(rs));
             html += ligne('Redevance d\'Aménagement Urbain (' + formaterTaux(taux.redevances.rau) + ' %)', Math.round(rau));
             html += ligne('Acompte assis sur le bénéfice (' + formaterTaux(taux.redevances.aib) + ' %)', Math.round(aib));
             html += ligne('TVA (' + formaterTaux(tauxTva) + ' %)', Math.round(tva));
             html += ligne('Redevance informatique', ri);
-            html += ligne('Transport estimé (' + poids + ' kg)', Math.round(transport));
-            html += ligne('Frais de dossier (indicatif)', frais);
-            if (majoration !== 1) {
-                html += ligne('Majoration express (+25 %)', Math.round(
-                    (baseTva + tva + ri + frais + transport) * majoration -
-                    (baseTva + tva + ri + frais + transport)));
-            }
+            html += ligne('Hors total : transport indicatif (' + poids + ' kg)', Math.round(transport * majoration));
+            html += ligne('Hors total : frais de dossier (indicatif)', frais);
 
             detail.innerHTML = html;
 
@@ -193,13 +195,34 @@
     function initContact() {
         const form = document.getElementById('form-contact');
         if (!form) return;
-        form.addEventListener('submit', function (e) {
+        form.addEventListener('submit', async function (e) {
             e.preventDefault();
-            /* Version démo : rien n'est transmis. On le dit avant
-               l'envoi pour ne pas laisser croire à un message reçu. */
-            alert('Démonstration : aucun message n’est réellement envoyé. ' +
-                  'Écrivez-nous sur WhatsApp au +229 01 29 49 83 29.');
-            form.reset();
+
+            let message = document.getElementById('msg-contact');
+            if (!message) {
+                message = document.createElement('div');
+                message.id = 'msg-contact';
+                message.style.marginTop = 'var(--espace-md)';
+                form.appendChild(message);
+            }
+
+            const bouton = form.querySelector('button[type=submit]');
+            if (bouton) { bouton.disabled = true; bouton.textContent = 'Envoi…'; }
+            try {
+                const r = await Api.envoyerContact({
+                    nom: document.getElementById('contact-nom').value,
+                    email: document.getElementById('contact-email').value,
+                    message: document.getElementById('contact-message').value
+                });
+                form.reset();
+                message.innerHTML = '<div class="alerte alerte-success"><span>' +
+                    (r.message || 'Message envoyé.') + '</span></div>';
+            } catch (err) {
+                message.innerHTML = '<div class="alerte alerte-danger"><span>' +
+                    err.message + '</span></div>';
+            } finally {
+                if (bouton) { bouton.disabled = false; bouton.textContent = 'Envoyer'; }
+            }
         });
     }
 

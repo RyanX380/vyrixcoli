@@ -21,6 +21,7 @@ const config = require('../config');
 const { un, executer, transaction } = require('../db');
 const sessions = require('../sessions');
 const limite = require('../limite');
+const { envoyerEmail } = require('../notifications-externes');
 
 const router = express.Router();
 
@@ -71,6 +72,9 @@ function profilPublic(u) {
         email: u.email,
         telephone: u.telephone || '',
         pays: u.pays || '',
+        adresse: u.adresse || '',
+        ville: u.ville || '',
+        estAdmin: !!u.est_admin,
         creeLe: u.cree_le
     };
 }
@@ -93,6 +97,43 @@ router.use((req, res, next) => {
 router.get('/moi', (req, res) => {
     if (!req.utilisateur) return res.status(401).json({ erreur: 'Non connecté' });
     res.json({ utilisateur: profilPublic(req.utilisateur) });
+});
+
+/* ------------------------------------------------------------
+   PUT /api/moi — enregistrer les modifications de profil
+   ------------------------------------------------------------
+   Nom, e-mail, téléphone, pays, adresse et ville. L'e-mail reste
+   unique : on ne dit pas s'il est déjà pris.
+   ------------------------------------------------------------ */
+router.put('/moi', (req, res) => {
+    const u = req.utilisateur;
+    if (!u) return res.status(401).json({ erreur: 'Connectez-vous.' });
+
+    const d = req.body || {};
+    const nom = String(d.nom || '').trim().slice(0, 120);
+    const email = normaliserEmail(d.email);
+    const telephone = String(d.telephone || '').trim().slice(0, 40);
+    const pays = String(d.pays || '').trim().slice(0, 40);
+    const adresse = String(d.adresse || '').trim().slice(0, 200);
+    const ville = String(d.ville || '').trim().slice(0, 80);
+
+    if (!nom) return echec(res, 'Le nom est requis.');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return echec(res, 'Adresse e-mail invalide.');
+    }
+    if (email !== u.email && un('SELECT id FROM utilisateurs WHERE email = ?', email)) {
+        return res.status(409).json({ erreur: 'Cette adresse ne peut pas être utilisée.' });
+    }
+
+    executer(
+        `UPDATE utilisateurs
+            SET nom = ?, email = ?, telephone = ?, pays = ?, adresse = ?, ville = ?
+          WHERE id = ?`,
+        nom, email, telephone, pays, adresse, ville, u.id
+    );
+
+    const maj = un('SELECT * FROM utilisateurs WHERE id = ?', u.id);
+    res.json({ utilisateur: profilPublic(maj), message: 'Profil enregistré.' });
 });
 
 /* ------------------------------------------------------------
@@ -267,6 +308,90 @@ router.post('/mot-de-passe/changer', async (req, res) => {
     sessions.retirerCookie(res);
 
     res.json({ ok: true, message: 'Mot de passe modifié. Reconnectez-vous.' });
+});
+
+/* ------------------------------------------------------------
+   POST /api/mot-de-passe/oublie
+   Corps : { email }
+   La réponse est identique que le compte existe ou non : elle ne
+   permet pas de deviner quelles adresses sont inscrites.
+   ------------------------------------------------------------ */
+router.post('/mot-de-passe/oublie',
+    limite.middleware('reinitialisation', req => (req.body || {}).email),
+    async (req, res) => {
+        const email = normaliserEmail((req.body || {}).email);
+        const reponse = {
+            ok: true,
+            message: 'Si un compte utilise cette adresse, un lien de réinitialisation vient d\'être envoyé.'
+        };
+        if (!email) return res.json(reponse);
+        limite.noter(req, 'reinitialisation', email);
+
+        const u = un('SELECT * FROM utilisateurs WHERE email = ? AND actif = 1', email);
+        if (u) {
+            const jeton = crypto.randomBytes(32).toString('hex');
+            const hash = crypto.createHash('sha256').update(jeton).digest('hex');
+
+            /* Un seul lien vivant à la fois, et pas de jetons périmés. */
+            executer(
+                "DELETE FROM reinitialisations WHERE user_id = ? OR expire_le <= datetime('now')",
+                u.id
+            );
+            executer(
+                `INSERT INTO reinitialisations (id, user_id, jeton_hash, expire_le)
+                 VALUES (?, ?, ?, datetime('now', '+1 hour'))`,
+                're_' + crypto.randomBytes(8).toString('hex'), u.id, hash
+            );
+
+            const lien = config.urlPublique + '/pages/reinitialiser.html?jeton=' + jeton;
+            await envoyerEmail({
+                destinataire: u.email,
+                sujet: 'Réinitialiser votre mot de passe VyRixcoli',
+                texte: 'Bonjour ' + u.nom + ',\n\n' +
+                    'Pour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n' +
+                    lien + '\n\n' +
+                    'Si vous n\'êtes pas à l\'origine de cette demande, ignorez cet e-mail : ' +
+                    'votre mot de passe ne change pas.\n\nVyRixcoli'
+            });
+        }
+        return res.json(reponse);
+    });
+
+/* ------------------------------------------------------------
+   POST /api/mot-de-passe/reinitialiser
+   Corps : { jeton, nouveau }
+   ------------------------------------------------------------ */
+router.post('/mot-de-passe/reinitialiser', async (req, res) => {
+    const d = req.body || {};
+    const jeton = String(d.jeton || '');
+    const nouveau = String(d.nouveau || '');
+
+    if (!/^[0-9a-f]{64}$/i.test(jeton)) {
+        return res.status(400).json({ erreur: 'Lien invalide ou expiré.' });
+    }
+    const pb = verifierMotDePasse(nouveau);
+    if (pb) return res.status(400).json({ erreur: pb });
+
+    const hash = crypto.createHash('sha256').update(jeton).digest('hex');
+    const r = un(
+        `SELECT id, user_id FROM reinitialisations
+          WHERE jeton_hash = ? AND utilise_le IS NULL
+            AND expire_le > datetime('now')`,
+        hash
+    );
+    if (!r) return res.status(400).json({ erreur: 'Lien invalide ou expiré.' });
+
+    const u = un('SELECT * FROM utilisateurs WHERE id = ? AND actif = 1', r.user_id);
+    if (!u) return res.status(400).json({ erreur: 'Lien invalide ou expiré.' });
+
+    const hashMdp = await bcrypt.hash(nouveau, TOURS);
+    transaction(() => {
+        executer('UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ?', hashMdp, u.id);
+        executer("UPDATE reinitialisations SET utilise_le = datetime('now') WHERE id = ?", r.id);
+        executer('DELETE FROM sessions WHERE user_id = ?', u.id);
+    });
+
+    res.json({ ok: true, message: 'Mot de passe modifié. Vous pouvez vous connecter.' });
 });
 
 module.exports = router;
