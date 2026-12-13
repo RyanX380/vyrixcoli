@@ -13,13 +13,24 @@ const express = require('express');
 const path = require('node:path');
 
 const config = require('./config');
-const { FICHIER } = require('./db');
+const { FICHIER, un, executer } = require('./db');
 const sessions = require('./sessions');
 const compression = require('./compression');
 
 const app = express();
 
 app.disable('x-powered-by');
+
+/* Administrateur désigné par l'environnement : sans accès shell à
+   l'hébergeur, c'est le moyen simple de donner le droit d'admin.
+   VYR_ADMIN_EMAIL=adresse@exemple.com promeut ce compte s'il existe
+   déjà (sinon, il le sera à sa première connexion, voir routes/auth.js). */
+(function promouvoirAdmin() {
+    const email = String(process.env.VYR_ADMIN_EMAIL || '').trim().toLowerCase();
+    if (!email) return;
+    const u = un('SELECT id FROM utilisateurs WHERE email = ?', email);
+    if (u) executer('UPDATE utilisateurs SET est_admin = 1 WHERE id = ?', u.id);
+})();
 
 /* ------------------------------------------------------------
    Compression

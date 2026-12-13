@@ -32,6 +32,7 @@ Puis ouvrir http://localhost:3000.
 | `EMAIL_NOM_EXPEDITEUR` | Nom affiché dans l'e-mail (défaut : `VyRixcoli`). |
 | `EMAIL_ADMIN` | Destinataire des messages de contact (défaut : `EMAIL_EXPEDITEUR`). |
 | `VYR_URL_PUBLIQUE` | Adresse publique du site, utilisée dans les liens envoyés par e-mail (défaut : `http://localhost:<PORT>`). |
+| `VYR_ADMIN_EMAIL` | Adresse du compte administrateur : ce compte reçoit le droit d'admin au démarrage puis à chaque connexion (pratique sans accès shell à l'hébergeur). |
 | `PROXIES_DE_CONFIANCE` | IP des proxies autorisés à transmettre `X-Forwarded-For` (défaut : `127.0.0.1,::1` ; `aucun` ignore l'en-tête). |
 | `VYR_BDD` | Chemin de la base SQLite (défaut : `serveur/donnees/vyrixcoli.db`). |
 | `VYR_FICHIERS` | Dossier des justificatifs téléversés (défaut : `serveur/donnees/fichiers`). Sur un hébergeur sans disque persistant, monter un volume et pointer ici. |
@@ -112,6 +113,10 @@ Abonnement affiche la date de fin ; le formulaire de paiement revient ensuite.
 Aucun prestataire Mobile Money n'est branché à ce jour.
 
 ## Administration
+
+Sur un hébergeur sans accès shell, régler `VYR_ADMIN_EMAIL` sur l'adresse du
+compte : il devient administrateur au démarrage s'il existe déjà, sinon à sa
+première connexion. En local :
 
 ```bash
 node _dev/creer-admin.js votre-email@exemple.com        # donne le droit admin

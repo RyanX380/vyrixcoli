@@ -255,6 +255,14 @@ router.post('/connexion', limite.middleware('connexion', req => (req.body || {})
     /* Réussite : on repart de zéro pour cette adresse et cette IP. */
     limite.noterSucces(req, 'connexion', email);
 
+    /* Compte désigné par VYR_ADMIN_EMAIL : il reçoit le droit
+       d'administration dès sa connexion (voir README). */
+    const emailAdmin = String(process.env.VYR_ADMIN_EMAIL || '').trim().toLowerCase();
+    if (emailAdmin && u.email === emailAdmin && !u.est_admin) {
+        executer('UPDATE utilisateurs SET est_admin = 1 WHERE id = ?', u.id);
+        u.est_admin = 1;
+    }
+
     const jeton = sessions.creer(u.id);
     sessions.poserCookie(res, jeton, config.dureeSessionJours);
     res.json({ utilisateur: profilPublic(u) });

@@ -19,6 +19,7 @@ const os = require('node:os');
 process.env.VYR_BDD = path.join(os.tmpdir(), 'vyrixcoli-test-admin-' + Date.now() + '.db');
 process.env.SECRET_SESSION = 'secret-de-test-0123456789abcdefghijklmnop';
 process.env.NODE_ENV = 'test';
+process.env.VYR_ADMIN_EMAIL = 'trans-admin@test.local';
 
 const { un, executer } = require('../db');
 const app = require('../server');
@@ -164,6 +165,11 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
     verifier('accès gratuit annoncé au transitaire',
         statutAbo.status === 200 && statutAbo.body.accesGratuit === true &&
         !!statutAbo.body.jusquAu, JSON.stringify(statutAbo.body));
+
+    const moi = await session2.get('/api/moi');
+    verifier('VYR_ADMIN_EMAIL donne le droit admin à la connexion',
+        moi.status === 200 && moi.body.utilisateur.estAdmin === true,
+        JSON.stringify(moi.body));
 
     console.log('\n=== BILAN ===\n  ' + reussis + ' reussis, ' + echecs + ' echec(s)');
     serveur.close();
