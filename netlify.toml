@@ -1,6 +1,9 @@
 # Généré par _dev/configurer-netlify.js — ne pas éditer à la main.
 [build]
-  command = ""
+  # Netlify exige une étape de compilation qui produit le dossier publié.
+  # Le vrai site est servi par Railway : la redirection ci-dessous envoie
+  # tout le trafic là-bas. Ce fichier ne sert qu'à satisfaire Netlify.
+  command = "mkdir -p dist && echo ok > dist/index.html"
   publish = "dist"
 
 # Le serveur Node sert les pages ET l'API. Netlify agit comme proxy :
