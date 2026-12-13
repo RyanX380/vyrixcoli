@@ -3814,3 +3814,14 @@ html[data-theme="sombre"] .suivi-hero {
     color: var(--gris-clair);
     font-style: italic;
 }
+
+/* Hamburger visible sur fond sombre : sa barre était bleu nuit sur
+   une barre de navigation elle-même bleu nuit. */
+html[data-theme="sombre"] .burger span {
+    background: #E2E8F0;
+}
+
+html[data-theme="sombre"] .burger:hover span,
+html[data-theme="sombre"] .burger:focus-visible span {
+    background: #7DD3FC;
+}

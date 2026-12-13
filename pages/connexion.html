@@ -70,7 +70,7 @@
                 <!-- ==================== INSCRIPTION ==================== -->
                 <div class="form-card" id="panneau-inscription" style="display:none; max-width:720px;">
                     <h2>Inscription</h2>
-                    <p style="color:var(--gris-clair);">Choisissez d'abord votre rôle, puis remplissez les champs adaptés.</p>
+                    <p id="roles-intro" style="color:var(--gris-clair);">Choisissez d'abord votre rôle, puis remplissez les champs adaptés.</p>
 
                     <!-- Choix du rôle -->
                     <div class="roles-grid" id="roles-choix">
@@ -102,6 +102,7 @@
                          rester bloque sur l'inscription. -->
                     <p class="bascule-connexion">
                         Déjà inscrit ? <button type="button" class="lien-bascule" id="retour-connexion-roles">Se connecter</button>
+                        <button type="button" class="lien-bascule" id="changer-role" style="display:none; margin-left:var(--espace-sm);">Changer de rôle</button>
                     </p>
 
                     <form id="form-inscription" novalidate>
@@ -690,7 +691,11 @@
             }
             try { sessionStorage.removeItem(CLE_BRUT); } catch (e) {}
 
-            // Écran de succès
+            // Écran de succès : le choix du rôle et la consigne disparaissent.
+            document.getElementById('roles-choix').style.display = 'none';
+            document.getElementById('roles-intro').style.display = 'none';
+            const basculeTrans = document.querySelector('.bascule-connexion');
+            if (basculeTrans) basculeTrans.style.display = 'none';
             document.getElementById('stepper-piste').parentElement.style.display = 'none';
             document.querySelector('.stepper-progress').style.display = 'none';
             document.querySelector('.stepper-barre').style.display = 'none';
@@ -706,7 +711,10 @@
                         '<li style="margin-bottom:var(--espace-sm);">Souscription de l\'abonnement mensuel (' + CONFIG.PRIX_ABONNEMENT_MENSUEL.toLocaleString('fr-FR') + ' ' + CONFIG.DEVISE + ')</li>' +
                         '<li>Accès à votre espace transitaire et aux demandes entrantes</li>' +
                     '</ol>' +
-                    '<a href="abonnement.html" class="btn btn-primary">Aller à mon abonnement</a>' +
+                    '<div style="display:flex; gap:var(--espace-sm); flex-wrap:wrap; justify-content:center;">' +
+                        '<a href="abonnement.html" class="btn btn-primary">Aller à mon abonnement</a>' +
+                        '<a href="' + VYR.prefixe() + 'compte.html" class="btn btn-secondary">Voir votre compte</a>' +
+                    '</div>' +
                     '<p style="margin-top:var(--espace-md); font-size:.875rem;"><a href="connexion.html" style="color:var(--cyan); text-decoration:underline;">Retour à la connexion</a></p>' +
                 '</div>';
         }
@@ -811,6 +819,12 @@
                 roleChoisi = card.getAttribute('data-role');
                 activerOngletInscription();
                 effacerErreurGlobal();
+                /* Le choix fait place au formulaire : les deux cartes
+                   et leur consigne ne restent pas au-dessus des champs. */
+                document.getElementById('roles-choix').style.display = 'none';
+                document.getElementById('roles-intro').style.display = 'none';
+                const changer = document.getElementById('changer-role');
+                if (changer) changer.style.display = 'inline-block';
                 if (roleChoisi === 'client') {
                     document.getElementById('champs-client').style.display = 'flex';
                     document.getElementById('champs-transitaire').style.display = 'none';
@@ -826,6 +840,21 @@
             card.addEventListener('click', choisir);
             card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(); } });
         });
+
+        /* Permet de revenir au choix du rôle sans quitter la page. */
+        const boutonChangerRole = document.getElementById('changer-role');
+        if (boutonChangerRole) {
+            boutonChangerRole.addEventListener('click', function () {
+                document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selectionne'));
+                roleChoisi = null;
+                document.getElementById('champs-client').style.display = 'none';
+                document.getElementById('champs-transitaire').style.display = 'none';
+                document.getElementById('roles-choix').style.display = '';
+                document.getElementById('roles-intro').style.display = '';
+                this.style.display = 'none';
+                effacerErreurGlobal();
+            });
+        }
 
         /* ================= Formulaire connexion ================= */
 
@@ -933,7 +962,10 @@
                             '<li style="margin-bottom:var(--espace-sm);">Déposer un dossier auprès d’un transitaire</li>' +
                             '<li>Suivre votre colis en temps réel</li>' +
                         '</ol>' +
-                        '<a href="' + VYR.prefixe() + 'mes-dossiers.html" class="btn btn-primary">Créer mon premier dossier</a>' +
+                        '<div style="display:flex; gap:var(--espace-sm); flex-wrap:wrap; justify-content:center;">' +
+                            '<a href="' + VYR.prefixe() + 'mes-dossiers.html" class="btn btn-primary">Créer mon premier dossier</a>' +
+                            '<a href="' + VYR.prefixe() + 'compte.html" class="btn btn-secondary">Voir votre compte</a>' +
+                        '</div>' +
                         '<p style="margin-top:var(--espace-md); font-size:.875rem;"><a href="' + VYR.prefixe() + 'simulateur.html" style="color:var(--cyan); text-decoration:underline;">Simuler mes taxes d’abord</a></p>' +
                     '</div>';
                 return;
