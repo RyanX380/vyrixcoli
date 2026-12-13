@@ -1,0 +1,14 @@
+{
+  "name": "vyrixcoli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VyRixcoli — point d'entrée racine pour Railway / Render",
+  "scripts": {
+    "build": "cd serveur && npm install",
+    "start": "cd serveur && npm run start:demo",
+    "test": "cd serveur && npm test"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}
