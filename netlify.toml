@@ -1,0 +1,11 @@
+# Généré par _dev/configurer-netlify.js — ne pas éditer à la main.
+[build]
+  publish = "dist"
+
+# Le serveur Node sert les pages ET l'API. Netlify agit comme proxy :
+# même origine pour le navigateur, cookies et session conservés.
+[[redirects]]
+  from = "/*"
+  to = "https://vyrixcoli-production.up.railway.app/:splat"
+  status = 200
+  force = true
