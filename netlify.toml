@@ -1,5 +1,6 @@
 # Généré par _dev/configurer-netlify.js — ne pas éditer à la main.
 [build]
+  command = ""
   publish = "dist"
 
 # Le serveur Node sert les pages ET l'API. Netlify agit comme proxy :
