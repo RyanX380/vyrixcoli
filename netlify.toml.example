@@ -1,0 +1,16 @@
+# Copier vers netlify.toml après avoir choisi l'adresse du serveur Node.
+# Génération automatique :
+#   VYR_API_HOST=https://mon-serveur.onrender.com node _dev/configurer-netlify.js
+
+[build]
+  publish = "dist"
+
+# Tout passe par le serveur Node : les pages HTML sont injectées avec
+# la session et /api/* existe réellement. Un proxy limité à /api/*
+# laisserait les pages statiques sans session : la connexion semblerait
+# réussir, puis la page suivante renverrait vers "Connexion".
+[[redirects]]
+  from = "/*"
+  to = "https://VOTRE-SERVEUR/:splat"
+  status = 200
+  force = true

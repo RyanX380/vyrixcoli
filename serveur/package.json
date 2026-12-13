@@ -1,0 +1,22 @@
+{
+  "name": "vyrixcoli-serveur",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serveur VyRixcoli — authentification et base de données",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "start:demo": "node demarrer.js",
+    "dev": "node --watch server.js",
+    "test": "node _tests/auth.js && node _tests/securite.js && node _tests/dossiers.js && node _tests/documents.js && node _tests/messagerie.js && node _tests/estimation.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.2",
+    "multer": "^2.4.0"
+  }
+}

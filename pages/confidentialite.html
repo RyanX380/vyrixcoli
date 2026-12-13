@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <!-- Applique le thème avant le premier rendu (évite un flash clair). -->
+    <script>try{var t=localStorage.getItem('vyr-theme');if(t==='sombre'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','sombre');}}catch(e){}</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confidentialité — VyRixcoli</title>
+<link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/polices.css">
+
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- VYR:SEO -->
+    <meta name="description" content="Qui reçoit vos documents d'importation, combien de temps ils sont conservés et quels sont vos droits sur VyRixcoli.">
+
+    <!-- Partage WhatsApp, Facebook, LinkedIn : sans ces balises,
+         un lien VyRixcoli arrive vide dans la conversation. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="VyRixcoli">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Confidentialité et protection des données — VyRixcoli">
+    <meta property="og:description" content="Qui reçoit vos documents d'importation, combien de temps ils sont conservés et quels sont vos droits sur VyRixcoli.">
+    <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+    <nav class="main-nav">
+        <a href="../index.html" class="logo"><img src="../images/logo-orbite.svg" alt="" width="30" height="30"><span class="logo-texte">Vy<span class="logo-accent">Rix</span>coli</span></a>
+        <button class="burger" aria-label="Menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links"></ul>
+    </nav>
+
+    <header class="page-header">
+        <div class="container">
+            <h1>Confidentialité &amp; protection des données</h1>
+            <p>Comment vos données et documents sont protégés.</p>
+        </div>
+    </header>
+
+    <main>
+        <section class="how-it-works">
+            <div class="container">
+                <div class="form-card" style="max-width:800px;">
+                    <div class="alerte alerte-warning">
+                        <span>Démonstration — données fictives, ne saisissez aucune information réelle. Identité de l'éditeur, hébergeur et durée de conservation à compléter avant la mise en production.</span>
+                    </div>
+
+                    <h2>1. Qui reçoit vos documents ?</h2>
+                    <p>
+                        Lorsque vous créez un dossier, les documents que vous déposez (factures, pièces d'identité,
+                        certificats, etc.) sont transmis <strong>uniquement au transitaire que vous avez choisi</strong>
+                        pour ce dossier, et à personne d'autre. Ils servent exclusivement aux démarches douanières
+                        et à la logistique de votre colis.
+                    </p>
+
+                    <h2>2. Données de votre compte</h2>
+                    <p>
+                        Vos informations de compte (nom, e-mail, téléphone, pays) servent à identifier votre dossier,
+                        à pré-remplir les coordonnées de livraison et à vous envoyer des notifications.
+                        Elles ne sont ni vendues ni partagées avec des tiers.
+                    </p>
+
+                    <h2>3. Mots de passe</h2>
+                    <p>
+                        Votre mot de passe est <strong>haché et salé côté serveur</strong> avant d’être enregistré.
+                        Nous conservons uniquement cette empreinte, jamais le mot de passe lui-même : il ne peut donc
+                        pas être relu, ni par nous, ni en cas de vol de la base de données.
+                    </p>
+                    <p>
+                        Lorsque vous modifiez votre mot de passe, <strong>toutes vos sessions sont fermées</strong>,
+                        y compris celle-ci : un appareil volé ne conserve plus accès à votre compte.
+                    </p>
+
+                    <h2>4. Documents sensibles</h2>
+                    <p>
+                        Les documents contiennent des données sensibles (pièces d’identité, factures). Ils ne sont
+                        consultables que par vous et par le transitaire que vous avez choisi pour ce dossier. Cette
+                        vérification est faite <strong>par le serveur, à chaque accès</strong> : elle ne dépend pas du
+                        navigateur et ne peut pas être contournée.
+                    </p>
+                    <p>
+                        Chaque fichier est limité à <strong>8 Mo</strong> et à une liste précise de formats. Son nom est
+                        réattribué par le serveur : le nom d’origine que vous avez choisi n’est pas utilisé sur le disque.
+                    </p>
+
+                    <h2>5. Vos droits</h2>
+                    <p>
+                        Conformément à la réglementation applicable en matière de protection des données personnelles,
+                        vous pouvez demander l'accès, la rectification, l'effacement et la portabilité de vos données.
+                    </p>
+
+                    <h2>6. Cookies et stockage local</h2>
+                    <p>
+                        Nous déposons <strong>un seul cookie</strong>, celui qui maintient votre connexion. Il ne contient
+                        qu’un jeton aléatoire, il est marqué <code>HttpOnly</code> — le JavaScript de la page ne peut pas
+                        le lire — et <code>SameSite=Lax</code>. Il expire au bout de 7 jours, ou dès que vous changez
+                        votre mot de passe.
+                    </p>
+                    <p>
+                        Aucun cookie publicitaire ni traceur tiers n’est déposé. Votre navigateur conserve en outre
+                        localement quelques préférences d’affichage ; elles ne quittent pas votre appareil.
+                    </p>
+
+                    <p style="margin-top:var(--espace-xl);">
+                        <a href="connexion.html" class="btn btn-primary">Retour à la connexion</a>
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-about">
+                    <a href="../index.html" class="footer-logo"><img src="../images/logo-orbite-sombre.svg" alt="" width="30" height="30"><span class="logo-texte">Vy<span class="logo-accent">Rix</span>coli</span></a>
+                    <p>Facilitation des démarches douanières pour l'e-commerce international en UEMOA.</p>
+                    <div class="footer-contact"><a class="footer-tel" href="tel:+2290129498329"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>+229 01 29 49 83 29</span></a>
+                    <a class="footer-whatsapp" href="https://wa.me/2290129498329" target="_blank" rel="noopener noreferrer" aria-label="Écrire sur WhatsApp au +229 01 29 49 83 29"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884a9.82 9.82 0 0 1 6.988 2.896 9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg><span>WhatsApp</span></a>
+                </div>
+                </div>
+                <nav class="footer-nav">
+                    <h3>Légales</h3>
+                    <ul>
+                        <li><a href="confidentialite.html">Confidentialité</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                        <li><a href="a-propos.html">À propos</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-copyright">© 2026 VyRixcoli • Tous droits réservés • UEMOA</p>
+        </div>
+    </footer>
+
+    <script src="../js/config.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/theme.js" defer></script>
+    <script src="../js/auth.js" defer></script>
+    <script src="../js/notifications.js" defer></script>
+    <script src="../js/routage.js" defer></script>
+<script src="../js/script.js" defer></script>
+</body>
+</html>

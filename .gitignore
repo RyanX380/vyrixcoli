@@ -1,0 +1,13 @@
+node_modules/
+_dev/node_modules/
+_dev/captures/
+_sauvegarde/
+assets/tmp.tgz
+assets/package/
+serveur/donnees/*.db
+serveur/donnees/*.db-wal
+serveur/donnees/*.db-shm
+serveur/donnees/fichiers/
+*.log
+.env
+_livraison/

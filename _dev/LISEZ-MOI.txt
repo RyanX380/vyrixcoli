@@ -1,0 +1,164 @@
+==============================================================
+ VyRixcoli — dossier de développement  (_dev/)
+==============================================================
+
+Ce dossier ne fait PAS partie du site. Il regroupe tout ce qui a
+servi à écrire et à vérifier le globe de la page « Suivre un colis »,
+ainsi que l'outillage de build.
+
+--------------------------------------------------------------
+ ORGANISATION DU SITE
+--------------------------------------------------------------
+
+    index.html      le SEUL fichier de la racine
+    css/            style.css
+    js/             les 21 scripts du site
+    pages/          les 22 autres pages
+    images/         hero.jpg, fret-aerien-soleil.jpg
+    audio/          musique de fond
+    data/           baremes.json, documents.json, transitaires.json
+    _dev/           ce dossier (hors site)
+    _sauvegarde/    anciennes versions (hors site)
+
+Deux profondeurs seulement :
+
+    index.html   ->  css/…   js/…   pages/…
+    pages/*.html ->  ../css/…  ../js/…  lien direct vers une page sœur
+                                    ../index.html pour remonter
+
+Les scripts génèrent des liens et sont chargés depuis les deux
+endroits : ils ne doivent donc jamais écrire un chemin en dur.
+Ils utilisent les fonctions de CONFIG.CHEMINS (raccourci window.VYR) :
+
+    VYR.prefixe()          '' dans pages/, 'pages/' à la racine
+                           → VYR.prefixe() + 'suivi.html'
+    VYR.racine()           '../' dans pages/, '' à la racine
+                           → VYR.racine() + 'index.html'
+    VYR.lien(url)          préfixe un lien stocké en base au moment
+                           de l'afficher (les URL externes, ancres et
+                           chemins absolus sont laissés tels quels)
+    VYR.page('simulateur') VYR.prefixe() + 'simulateur.html'
+
+--------------------------------------------------------------
+ CONTENU
+--------------------------------------------------------------
+
+vendor/   <- à la racine du site, PAS dans _dev/
+  d3-array.min.js        d3-array v3.2.4   (ISC, Mike Bostock)
+  d3-geo.min.js          d3-geo   v3.1.1   (ISC, Mike Bostock)
+  topojson-client.min.js topojson-client v3.1.0 (ISC)
+  land-110m.json         Natural Earth « land » 110m, domaine public,
+                         distribué par le paquet npm « world-atlas »
+
+  ATTENTION : d3-array doit être chargé AVANT d3-geo, car d3-geo
+  déclare une dépendance externe sur d3-array. Cet ordre est
+  indispensable et se trouve dans pages/suivi.html.
+
+build/
+  node_modules/          dépendances de developpement
+  package.json           (tailwindcss, postcss, autoprefixer)
+  package-lock.json
+  tailwind.config.js
+  postcss.config.js
+  _progression.md        suivi du projet
+
+sauvegarde-avant-globe-v2/
+  État des fichiers AVANT la refonte du globe en d3-geo :
+  globe.js, monde-data.js, config.js, suivi.html, suivi.js, style.css
+
+sauvegarde-avant-classement/  (dans _sauvegarde/)
+  État du site juste avant le reclassement en css/ js/ pages/.
+  Pour tout annuler : copiez ces .html, .js et style.css dans
+  index.html, css/, js/ et pages/ en respectant leur nom d'origine.
+
+--------------------------------------------------------------
+ MUSIQUE DE FOND
+--------------------------------------------------------------
+js/son.js        lecteur (classique, sans module ES)
+audio/           the-sounds-of-the-sea-the-sound-of-the-surf.mp3
+                 7 min 22 s, 8,4 Mo, MPEG-1 layer 3
+
+Réglages dans CONFIG.MUSIQUE (js/config.js) :
+    fichier        chemin relatif à la racine (utiliser VYR.racine()
+                   pour le préfixe : '' à la racine, '../' dans pages/)
+    volume         0.28 par défaut (0 à 1)
+    fondu          1400 ms d'apparition progressive
+    boucle         true
+    pauseSiInactif true  (pause quand l'onglet passe en arrière-plan)
+    demarrerAuPremierGeste true
+
+Fonctionnement :
+- Un bouton fixe en bas à droite active ou coupe la musique. Il est
+  posé par son.js, hors de la barre de navigation, donc il survit aux
+  reconstructions de la nav par auth.js.
+- Les navigateurs interdisent de jouer un son avant une interaction :
+  la musique démarre donc au premier clic / appui, jamais avant.
+- Le choix est mémorisé (localStorage). Si l'utilisateur a coupé la
+  musique, elle ne repart pas toute seule au rechargement.
+- Si le fichier est absent ou illisible, le bouton disparaît et un
+  avertissement est écrit dans la console.
+
+API console :
+    Son.activer()   Son.couper()   Son.basculer()
+    Son.estActif()  Son.volume(0.4)
+Pour changer de morceau : déposer le fichier dans audio/ et modifier
+CONFIG.MUSIQUE.fichier dans js/config.js.
+
+--------------------------------------------------------------
+ TESTS
+--------------------------------------------------------------
+
+node _dev/test-globe.js
+  Test complet du globe. Vérifie : canvas transparent, enroulement
+  des polygones, rotation sur 360°, continuité de l'aire des terres
+  d'une image à l'autre, cas difficiles (antiméridien, pôles, hautes
+  latitudes, UEMOA), trajet du colis, API Globe, performance.
+  Sortie finale attendue : « TOUT PASSE » (code de sortie 0).
+
+node _dev/test-globe-rotation.js
+  Non-régression de la rotation automatique.
+
+node _dev/verif-site.js
+  Vérification du site après reclassement : racine, syntaxe des 20
+  scripts, absence de « .html.html », cibles des liens VYR, 311 liens
+  statiques, url() du CSS, ordre de chargement des scripts, absence
+  de fetch / module ES (le site doit fonctionner en file://).
+
+Le contrôle 10 démarre un vrai serveur et demande en HTTP chaque
+script et chaque feuille de style de chaque page. C'est lui qui
+aurait détecté les librairies du globe bloquées par la liste
+blanche du serveur.
+
+Les quatre doivent se terminer par « TOUT PASSE » et le code 0.
+Le test globe met une dizaine de minutes : c'est normal.
+
+--------------------------------------------------------------
+ OUTILS DISPONIBLES DANS LA CONSOLE DU NAVIGATEUR
+--------------------------------------------------------------
+Sur pages/suivi.html, ouvrir la console puis :
+
+  Globe._etat()          état courant (orientation, zoom, rayon)
+  Globe._mesurer(200)    temps de dessin par image, en ms
+  Globe._auditTour(15)   parcourt 360° par pas de 15° et renvoie
+                         pour chaque angle le détail des contours tracés
+  Globe._debug({…})      forcer un état (sans redessiner) :
+                         { lambda: 90, phi: -20, trace: 1, arrivee: true }
+  Globe._mesurer(1)      forcer un redessinage synchrone
+
+--------------------------------------------------------------
+ REMPLACER LES DONNÉES DES TERRES
+--------------------------------------------------------------
+Éditer js/monde-data.js et remplacer le contenu de
+window.MONDE_TERRES_TOPO. Sources possibles :
+
+  Natural Earth 110m (actuel, recommandé)
+    https://www.naturalearthdata.com/downloads/110m-physical-vectors/
+  Natural Earth 50m (plus de détails, ~3 fois plus lourd)
+    https://www.naturalearthdata.com/downloads/50m-physical-vectors/
+  world-atlas (TopoJSON, le plus compact)
+    https://github.com/topojson/world-atlas
+
+Un GeoJSON peut aussi être collé directement : globe.js accepte
+indistinctement TopoJSON et GeoJSON.
+
+==============================================================

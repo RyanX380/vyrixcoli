@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 180" preserveAspectRatio="none" role="img" aria-label="Sapins et neige">
+    <defs>
+        <linearGradient id="neige" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#F4FAFF" stop-opacity=".92"/>
+            <stop offset="100%" stop-color="#CFE3F5" stop-opacity=".96"/>
+        </linearGradient>
+    </defs>
+    <path d="M40 45 L2.200000000000003 150 L77.8 150 Z" fill="#0A2840" opacity=".92"/><path d="M40 74.4 L-5.149999999999999 150 L85.15 150 Z" fill="#0B3150" opacity=".85"/><path d="M130 72 L101.92 150 L158.07999999999998 150 Z" fill="#0A2840" opacity=".92"/><path d="M130 93.84 L96.46000000000001 150 L163.54 150 Z" fill="#0B3150" opacity=".85"/><path d="M205 22 L158.92000000000002 150 L251.07999999999998 150 Z" fill="#0A2840" opacity=".92"/><path d="M205 57.84 L149.96 150 L260.04 150 Z" fill="#0B3150" opacity=".85"/><path d="M285 58 L251.88 150 L318.12 150 Z" fill="#0A2840" opacity=".92"/><path d="M285 83.76 L245.44 150 L324.56 150 Z" fill="#0B3150" opacity=".85"/><path d="M360 8 L308.88 150 L411.12 150 Z" fill="#0A2840" opacity=".92"/><path d="M360 47.760000000000005 L298.94 150 L421.06 150 Z" fill="#0B3150" opacity=".85"/><path d="M840 64 L809.04 150 L870.96 150 Z" fill="#0A2840" opacity=".92"/><path d="M840 88.08 L803.02 150 L876.98 150 Z" fill="#0B3150" opacity=".85"/><path d="M920 18 L872.48 150 L967.52 150 Z" fill="#0A2840" opacity=".92"/><path d="M920 54.96 L863.24 150 L976.76 150 Z" fill="#0B3150" opacity=".85"/><path d="M1000 54 L965.44 150 L1034.56 150 Z" fill="#0A2840" opacity=".92"/><path d="M1000 80.88 L958.72 150 L1041.28 150 Z" fill="#0B3150" opacity=".85"/><path d="M1080 0 L1026 150 L1134 150 Z" fill="#0A2840" opacity=".92"/><path d="M1080 42.00000000000001 L1015.5 150 L1144.5 150 Z" fill="#0B3150" opacity=".85"/><path d="M1160 70 L1131.2 150 L1188.8 150 Z" fill="#0A2840" opacity=".92"/><path d="M1160 92.4 L1125.6 150 L1194.4 150 Z" fill="#0B3150" opacity=".85"/>
+    <path d="M0 138 Q160 112 320 132 T640 124 T960 138 T1200 120 L1200 180 L0 180 Z" fill="url(#neige)"/>
+    <path d="M0 150 Q200 132 400 148 T800 142 T1200 152 L1200 180 L0 180 Z" fill="#FFFFFF" opacity=".55"/>
+</svg>

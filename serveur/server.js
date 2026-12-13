@@ -1,0 +1,225 @@
+/* ============================================================
+   VyRixcoli — serveur
+   ------------------------------------------------------------
+   Sert le site (index.html, css/, js/, pages/…) et expose l'API.
+
+   Démarrage :  node serveur/server.js
+   Puis ouvrir http://localhost:3000
+   ============================================================ */
+
+'use strict';
+
+const express = require('express');
+const path = require('node:path');
+
+const config = require('./config');
+const { FICHIER } = require('./db');
+const sessions = require('./sessions');
+const compression = require('./compression');
+
+const app = express();
+
+app.disable('x-powered-by');
+
+/* ------------------------------------------------------------
+   Compression
+   ------------------------------------------------------------
+   Placée avant tout le reste : elle enveloppe res.write et res.end,
+   donc elle couvre aussi bien les fichiers statiques que les pages
+   HTML réécrites par injecter.js, et les réponses de l'API.
+   ------------------------------------------------------------ */
+app.use(compression);
+/* ------------------------------------------------------------
+   En-têtes de sécurité
+   ------------------------------------------------------------
+   La CSP est posée par injecter.js, qui doit y ajouter le nonce des
+   scripts inline : elle est donc définie là, pas ici.
+   ------------------------------------------------------------ */
+app.use((req, res, next) => {
+    res.set({
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
+        'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'
+    });
+    if (config.cookieSecur) {
+        /* HSTS : à n'activer qu'une fois le HTTPS réellement en place,
+           sinon on bloque l'accès en HTTP sans retour possible. */
+        res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+});
+
+app.use(express.json({ limit: '1mb' }));
+
+/* ------------------------------------------------------------
+   Journalisation : une ligne par requête, avec son temps.
+   ------------------------------------------------------------ */
+app.use((req, res, next) => {
+    const debut = Date.now();
+    res.on('finish', () => {
+        if (!req.path.startsWith('/api/')) return;
+        const ms = Date.now() - debut;
+        console.log('  ' + req.method + ' ' + req.originalUrl +
+            ' -> ' + res.statusCode + ' (' + ms + ' ms)');
+    });
+    next();
+});
+
+/* ------------------------------------------------------------
+   API
+   ------------------------------------------------------------ */
+app.use('/api', require('./routes/auth'));
+/* Le routeur de suivi doit être posé AVANT celui des dossiers :
+   ce dernier exige une session sur toutes les routes /api qui le
+   traversent, y compris /api/estimation (publique). */
+app.use('/api', require('./routes/suivi'));
+app.use('/api', require('./routes/dossiers'));
+app.use('/api', require('./routes/documents').router);
+app.use('/api', require('./routes/messagerie'));
+app.use('/api', require('./routes/paiement'));
+
+/* Toute route /api/ inconnue doit renvoyer du JSON, jamais l'index :
+   sinon le front verrait du HTML en attendant du JSON. */
+app.use('/api', (req, res) => {
+    res.status(404).json({ erreur: 'Route inconnue : ' + req.path });
+});
+
+/* ------------------------------------------------------------
+   Fichiers téléversés : hors du dossier servi
+   ------------------------------------------------------------ */
+const DOSSIER_TELEVERS = path.join(__dirname, 'donnees', 'fichiers');
+
+/* Même si un fichier échappait au filtre d'extension, il ne sera
+   jamais exécuté ni interprété : type imposé, nosniff, sandbox.
+
+   Accès : session obligatoire, et chaque compte ne voit QUE son
+   propre dossier (u<id>) — la route « telecharger » vérifie déjà
+   la propriété, ce middleware empêche de contourner par l'adresse
+   directe. */
+app.use('/fichiers', (req, res, next) => {
+    const s = sessions.lireSession(req);
+    if (!s) return res.status(401).json({ erreur: 'Connectez-vous.' });
+    let premier = '';
+    try { premier = decodeURIComponent(req.path).split('/')[1] || ''; } catch (e) { premier = ''; }
+    if (premier.toLowerCase() !== ('u' + s.user_id).toLowerCase()) {
+        return res.status(403).json({ erreur: 'Accès refusé.' });
+    }
+    next();
+}, express.static(DOSSIER_TELEVERS, {
+    index: false,
+    dotfiles: 'deny',
+    setHeaders: function (res) {
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.set('Content-Security-Policy', "default-src 'none'; sandbox");
+    }
+}));
+
+/* ------------------------------------------------------------
+   Site
+   ------------------------------------------------------------
+   On ne sert que ce qui compose le site public. Sans cette liste
+   noire, n'importe qui pourrait télécharger serveur/node_modules
+   ou _sauvegarde/ en ouvrant simplement l'adresse du dossier.
+
+   Le chemin est décodé (%73 → s), ramené en minuscules et
+   normalisé (./, ../, anti-slashes) AVANT la comparaison : sur
+   Windows le système de fichiers ignore la casse, donc
+   « /Serveur/donnees/vyrixcoli.db » ou « /%73erveur/… » doit être
+   bloqué exactement comme « /serveur/… ». /data et /assets ne
+   sont pas non plus des fichiers publics.
+   ------------------------------------------------------------ */
+const A_NE_PAS_SERVIR = [
+    '/node_modules', '/serveur', '/_dev', '/_sauvegarde', '/.git',
+    '/data', '/assets', '/desktop.ini'
+];
+
+function cheminInterdit(brut) {
+    let decode = String(brut || '');
+    try { decode = decodeURIComponent(decode); } catch (e) { /* encodage invalide : on garde tel quel */ }
+    const morceaux = decode.replace(/\\/g, '/').split('/');
+    const pile = [];
+    for (const m of morceaux) {
+        if (!m || m === '.') continue;
+        if (m === '..') { pile.pop(); continue; }
+        pile.push(m);
+    }
+    const chemin = ('/' + pile.join('/')).toLowerCase();
+    return A_NE_PAS_SERVIR.some(d => chemin === d || chemin.startsWith(d + '/'));
+}
+
+app.use((req, res, next) => {
+    if (cheminInterdit(req.path)) {
+        return res.status(404).json({ erreur: 'Accès refusé.' });
+    }
+    next();
+});
+
+/* Les pages HTML sont lues puis réécrites avec l'utilisateur
+   connecté : c'est ce qui permet au front de savoir immédiatement
+   s'il y a quelqu'un sur le compte, sans requête supplémentaire. */
+app.use(require('./injecter').injector(config.racineSite));
+
+app.use(express.static(config.racineSite, {
+    index: 'index.html',
+    extensions: ['html'],
+    /* Les fichiers sont ETag, pas de nom hache dans leur URL :
+       « no-cache » ne les empeche donc pas d'etre reutilises, il
+       oblige seulement le navigateur a redemander et a recevoir un
+       304 si rien n'a change.
+
+       Un max-age long serait plus rapide, mais le code servirait
+       encore celui d'avant un deploiement pendant toute la duree du
+       cache — c'est exactement ce que nous avons endured pendant le
+       developpement de la messagerie. */
+    setHeaders: function (res, chemin) {
+        if (/\.html?$/.test(chemin)) {
+            res.set('Cache-Control', 'no-store, private');
+        } else {
+            res.set('Cache-Control', 'no-cache');
+        }
+    }
+}));
+
+/* Page inconnue -> on renvoie l'accueil, qui gérera la redirection. */
+app.use((req, res) => {
+    res.status(404).sendFile(path.join(config.racineSite, 'index.html'));
+});
+
+/* ------------------------------------------------------------
+   Erreurs : jamais de trace technique renvoyée au navigateur.
+   ------------------------------------------------------------ */
+app.use((err, req, res, next) => {
+    console.error('[erreur]', err);
+    if (res.headersSent) return next(err);
+    res.status(500).json({ erreur: 'Erreur interne du serveur.' });
+});
+
+/* ------------------------------------------------------------
+   Démarrage
+   ------------------------------------------------------------
+   On n'écoute que si ce fichier est lancé directement. Les tests
+   l'importent pour obtenir l'application et choisissent eux-mêmes
+   le port : sans cette garde, importer le serveur déclencherait un
+   second listen sur le port déjà pris.
+   ------------------------------------------------------------ */
+if (require.main === module) {
+    const serveur = app.listen(config.port, config.hote, () => {
+        sessions.purger();
+        console.log('');
+        console.log('  VyRixcoli');
+        console.log('  ------------------------------------------');
+        console.log('  http://localhost:' + config.port);
+        console.log('  base      : ' + FICHIER);
+        console.log('  env       : ' + config.environnement);
+        console.log('  sessions  : ' + config.dureeSessionJours + ' jours');
+        console.log('');
+    });
+
+    process.on('SIGINT', () => {
+        console.log('\n  arrêt du serveur');
+        serveur.close(() => process.exit(0));
+    });
+}
+
+module.exports = app;

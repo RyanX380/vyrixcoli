@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivre un colis — VyRixcoli</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ==================== NAVIGATION ==================== -->
+    <nav class="main-nav">
+        <a href="index.html" class="logo">VyRixcoli</a>
+        <button class="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+        <ul class="nav-links"><!-- généré par auth.js selon le rôle --></ul>
+    </nav>
+
+    <!-- ==================== BANDEAU SUIVI ==================== -->
+    <header class="suivi-hero">
+        <div class="container">
+            <div class="suivi-hero-grille">
+
+                <!-- Colonne gauche : titre, formulaire, résumé -->
+                <div class="suivi-hero-infos">
+                    <h1 class="suivi-hero-titre">Suivre un colis</h1>
+                    <p class="suivi-hero-sous-titre">Visualisez le trajet et l'estimation de délai de votre colis.</p>
+
+                    <form class="suivi-form" id="form-suivi-page" novalidate>
+                        <label for="tracking-number-page" class="suivi-form-label">Numéro de colis</label>
+                        <div class="suivi-form-ligne">
+                            <input type="text" id="tracking-number-page" class="suivi-form-input" placeholder="VXK-2026-001" required autocomplete="off">
+                            <button type="submit" class="btn btn-primary suivi-form-btn">Suivre</button>
+                        </div>
+                        <p class="suivi-form-erreur" id="suivi-erreur" style="display:none;" role="alert"></p>
+                        <p class="suivi-form-aide">Essais : Vxk-2026-001, VXK 2026 002, vxk2026003</p>
+                    </form>
+
+                    <!-- Résumé du colis -->
+                    <div class="suivi-resume" id="suivi-resume" style="display:none;">
+                        <div class="suivi-resume-ligne">
+                            <span class="suivi-resume-label">Trajet</span>
+                            <span class="suivi-resume-valeur" id="resume-trajet">—</span>
+                        </div>
+                        <div class="suivi-resume-ligne">
+                            <span class="suivi-resume-label">Transport</span>
+                            <span class="suivi-resume-valeur" id="resume-mode">—</span>
+                        </div>
+                        <div class="suivi-resume-ligne">
+                            <span class="suivi-resume-label">Contenu</span>
+                            <span class="suivi-resume-valeur" id="resume-contenu">—</span>
+                        </div>
+                        <div class="suivi-resume-ligne">
+                            <span class="suivi-resume-label">Statut</span>
+                            <span id="resume-statut"><span class="badge transit" id="statut-badge">En transit</span></span>
+                        </div>
+                        <p class="suivi-resume-arrivee" id="resume-arrivee" style="display:none;">
+                            <strong>Colis arrivé à destination</strong>
+                        </p>
+                    </div>
+
+                    <!-- Zone annoncée aux lecteurs d'écran -->
+                    <p class="visually-hidden" id="suivi-annonce" role="status" aria-live="polite"></p>
+                </div>
+
+                <!-- Colonne droite : globe -->
+                <div class="globe-wrap">
+                    <div class="globe-canvas-holder">
+                        <canvas id="globe" class="globe-canvas" role="img"
+                                aria-label="Globe terrestre affichant le trajet du colis"></canvas>
+                        <button type="button" class="globe-recentrer" id="globe-recentrer"
+                                aria-label="Recentrer le globe sur le trajet du colis">Recentrer</button>
+                    </div>
+                    <p class="globe-note">Trajet indicatif — la position réelle dépend des informations du transporteur.</p>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="colis-tracking">
+            <div class="container">
+                <div id="tracking-result-page" class="tracking-result" style="display:none;">
+                    <div class="form-card">
+                        <h2>Trajet du colis</h2>
+                        <div class="suivi-carte-haut">
+                            <div>
+                                <div class="suivi-carte-label">Statut actuel</div>
+                                <span class="badge transit" id="statut-badge-carte">En transit</span>
+                            </div>
+                            <div class="suivi-carte-droite">
+                                <div class="suivi-carte-label">Délai restant estimé</div>
+                                <div class="timer-display" id="timer-page">0j 00h 00m 00s</div>
+                            </div>
+                        </div>
+
+                        <div class="timeline" style="flex-wrap:nowrap; overflow-x:auto; padding-bottom:var(--espace-md);">
+                            <div class="timeline-step done" data-etape="commande">1</div>
+                            <div class="line-indicator vert"></div>
+                            <div class="timeline-step done" data-etape="expedition">2</div>
+                            <div class="line-indicator cyan"></div>
+                            <div class="timeline-step active" data-etape="transit">3</div>
+                            <div class="line-indicator orange"></div>
+                            <div class="timeline-step" data-etape="douane">4</div>
+                            <div class="line-indicator"></div>
+                            <div class="timeline-step" data-etape="livraison">5</div>
+                        </div>
+
+                        <div class="suivi-frise-libelles">
+                            <span>Commandé</span>
+                            <span>Expédié</span>
+                            <span>En transit</span>
+                            <span>Douane</span>
+                            <span>Livré</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== PIED DE PAGE ==================== -->
+    <footer class="main-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-about">
+                    <a href="index.html" class="footer-logo">VyRixcoli</a>
+                    <p>Facilitation des démarches douanières pour l'e-commerce international en UEMOA.</p>
+                </div>
+                <nav class="footer-nav">
+                    <h3>Navigation</h3>
+                    <ul>
+                        <li><a href="simulateur.html">Simulateur</a></li>
+                        <li><a href="guide.html">Guide</a></li>
+                        <li><a href="suivi.html">Suivre un colis</a></li>
+                        <li><a href="compte.html">Compte</a></li>
+                    </ul>
+                </nav>
+                <nav class="footer-nav">
+                    <h3>Légales</h3>
+                    <ul>
+                        <li><a href="mentions-legales.html">Mentions légales</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                        <li><a href="a-propos.html">À propos</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-copyright">© 2026 VyRixcoli • Tous droits réservés • UEMOA</p>
+        </div>
+    </footer>
+
+    <script src="config.js" defer></script>
+    <script src="api.js" defer></script>
+    <script src="auth.js" defer></script>
+    <script src="notifications.js" defer></script>
+    <script src="routage.js" defer></script>
+    <script src="monde-data.js" defer></script>
+    <script src="globe.js" defer></script>
+    <script src="suivi.js" defer></script>
+    <script src="script.js" defer></script>
+</body>
+</html>

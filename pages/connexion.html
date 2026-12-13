@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <!-- Applique le thème avant le premier rendu (évite un flash clair). -->
+    <script>try{var t=localStorage.getItem('vyr-theme');if(t==='sombre'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','sombre');}}catch(e){}</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion / Inscription — VyRixcoli</title>
+<link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/polices.css">
+
+    <link rel="stylesheet" href="../css/style.css">
+    <!-- VYR:SEO -->
+    <meta name="description" content="Connectez-vous à votre espace VyRixcoli ou créez un compte pour gérer vos dossiers d'importation.">
+
+    <!-- Partage WhatsApp, Facebook, LinkedIn : sans ces balises,
+         un lien VyRixcoli arrive vide dans la conversation. -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="VyRixcoli">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Connexion / Inscription — VyRixcoli">
+    <meta property="og:description" content="Connectez-vous à votre espace VyRixcoli ou créez un compte pour gérer vos dossiers d'importation.">
+    <meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+
+    <nav class="main-nav">
+        <a href="../index.html" class="logo"><img src="../images/logo-orbite.svg" alt="" width="30" height="30"><span class="logo-texte">Vy<span class="logo-accent">Rix</span>coli</span></a>
+        <button class="burger" aria-label="Menu" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <ul class="nav-links"></ul>
+    </nav>
+
+    <header class="page-header">
+        <div class="container">
+            <h1>Connexion / Inscription</h1>
+            <p>Accédez à votre espace client ou transitaire.</p>
+        </div>
+    </header>
+
+    <main>
+        <section class="how-it-works">
+            <div class="container">
+
+                <!-- Onglets Connexion / Inscription -->
+                <div class="onglets" style="max-width:480px; margin:0 auto var(--espace-xl);">
+                    <button class="onglet active" id="onglet-connexion">Connexion</button>
+                    <button class="onglet" id="onglet-inscription">Inscription</button>
+                </div>
+
+                <!-- ==================== CONNEXION ==================== -->
+                <div class="form-card" id="panneau-connexion">
+                    <h2>Connexion</h2>
+                    <form id="form-connexion" novalidate>
+                        <label>
+                            E-mail
+                            <input type="email" id="connexion-email" class="form-input" placeholder="votre@email.com" required>
+                        </label>
+                        <label>
+                            Mot de passe
+                            <input type="password" id="connexion-mdp" class="form-input" placeholder="••••••••" required>
+                        </label>
+                        <div id="erreur-connexion" class="alerte alerte-danger" style="display:none; margin-bottom:var(--espace-md);"></div>
+                        <button type="submit" class="btn btn-primary">Se connecter</button>
+                    </form>
+                </div>
+
+                <!-- ==================== INSCRIPTION ==================== -->
+                <div class="form-card" id="panneau-inscription" style="display:none; max-width:720px;">
+                    <h2>Inscription</h2>
+                    <p style="color:var(--gris-clair);">Choisissez d'abord votre rôle, puis remplissez les champs adaptés.</p>
+
+                    <!-- Choix du rôle -->
+                    <div class="roles-grid" id="roles-choix">
+                        <div class="role-card" data-role="client" tabindex="0">
+                            <div class="role-icone">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="12" cy="7" r="4"/>
+                                </svg>
+                            </div>
+                            <div class="role-titre">Je suis client</div>
+                            <p class="role-desc">Je commande à l'étranger et je cherche un transitaire pour dédouaner mes colis. Inscription gratuite.</p>
+                        </div>
+                        <div class="role-card" data-role="transitaire" tabindex="0">
+                            <div class="role-icone">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M21 8l-9-5-9 5 9 5 9-5z"/>
+                                    <path d="M3 8v8l9 5 9-5V8"/>
+                                    <path d="M12 13v8"/>
+                                </svg>
+                            </div>
+                            <div class="role-titre">Je suis transitaire</div>
+                            <p class="role-desc">Je gère le dédouanement et la logistique. Inscription avec abonnement mensuel payant pour recevoir des dossiers.</p>
+                        </div>
+                    </div>
+
+                    <!-- Retour vers la connexion, visible des l'ecran de choix
+                         du role. Sans ce lien, un visiteur deja inscrit pouvait
+                         rester bloque sur l'inscription. -->
+                    <p class="bascule-connexion">
+                        Déjà inscrit ? <button type="button" class="lien-bascule" id="retour-connexion-roles">Se connecter</button>
+                    </p>
+
+                    <form id="form-inscription" novalidate>
+                        <!-- Champs CLIENT -->
+                        <div id="champs-client" style="display:none;">
+                            <div class="grille-champs">
+                                <label for="insc-client-nom">
+                                    Nom complet <span class="requis">*</span>
+                                    <input type="text" id="insc-client-nom" name="nom" class="form-input" placeholder="Votre nom" autocomplete="name" required>
+                                </label>
+                                <label for="insc-client-email">
+                                    E-mail <span class="requis">*</span>
+                                    <input type="email" id="insc-client-email" name="email" class="form-input" placeholder="votre@email.com" autocomplete="email" required>
+                                </label>
+                                <label for="insc-client-telephone">
+                                    Téléphone
+                                    <input type="tel" id="insc-client-telephone" name="telephone" class="form-input" placeholder="+229 01 23 45 67" autocomplete="tel" inputmode="tel">
+                                </label>
+                                <label for="insc-client-pays">
+                                    Pays <span class="requis">*</span>
+                                    <select id="insc-client-pays" name="pays" class="form-select" required>
+                                        <option value="">— Choisir —</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <label for="insc-client-mdp">
+                                Mot de passe <span class="requis">*</span>
+                                <input type="password" id="insc-client-mdp" name="mdp" class="form-input" placeholder="Min. 8 caractères" autocomplete="new-password" required>
+                            </label>
+
+                            <!-- Sans ce bouton, le formulaire client ne pouvait
+                                 pas etre soumis : le role etait choisi, les
+                                 champs remplis, et rien ne se passait. -->
+                            <div class="actions-formulaire">
+                                <button type="submit" class="btn btn-primary" id="btn-inscription-client">Créer mon compte</button>
+                            </div>
+                        </div>
+
+                        <!-- Champs TRANSITAIRE : formulaire à 4 étapes coulissantes -->
+                        <div id="champs-transitaire" style="display:none;">
+
+                            <!-- Indicateur de progression -->
+                            <div class="stepper-progress">
+                                <div class="stepper-progress-liste" id="stepper-liste" role="list">
+                                    <button type="button" class="stepper-step courante" data-goto="1" role="listitem">
+                                        <span class="stepper-step-cercle" aria-hidden="true">1</span>
+                                        <span class="stepper-step-titre">Société</span>
+                                    </button>
+                                    <span class="stepper-step-lien" aria-hidden="true"></span>
+                                    <button type="button" class="stepper-step verrouille" data-goto="2" role="listitem" disabled>
+                                        <span class="stepper-step-cercle" aria-hidden="true">2</span>
+                                        <span class="stepper-step-titre">Activité</span>
+                                    </button>
+                                    <span class="stepper-step-lien" aria-hidden="true"></span>
+                                    <button type="button" class="stepper-step verrouille" data-goto="3" role="listitem" disabled>
+                                        <span class="stepper-step-cercle" aria-hidden="true">3</span>
+                                        <span class="stepper-step-titre">Sécurité</span>
+                                    </button>
+                                    <span class="stepper-step-lien" aria-hidden="true"></span>
+                                    <button type="button" class="stepper-step verrouille" data-goto="4" role="listitem" disabled>
+                                        <span class="stepper-step-cercle" aria-hidden="true">4</span>
+                                        <span class="stepper-step-titre">Récapitulatif</span>
+                                    </button>
+                                </div>
+                                <span class="stepper-compteur-mob" id="stepper-titre-mob">Étape 1 — Société</span>
+                                <span class="stepper-compteur" id="stepper-compteur">Étape 1 sur 4</span>
+                            </div>
+                            <div class="stepper-barre"><div class="stepper-barre-remplissage" id="stepper-barre"></div></div>
+
+                            <p class="stepper-annonce" id="stepper-annonce" role="status" aria-live="polite"></p>
+
+                            <!-- Piste d'étapes -->
+                            <div class="stepper-zone">
+                                <div class="stepper-piste" id="stepper-piste" style="--etape:0;">
+
+                                    <!-- ÉTAPE 1 : Société -->
+                                    <div class="stepper-etape" data-etape="1" role="group" aria-labelledby="titre-e1">
+                                        <h3 class="stepper-etape-titre" id="titre-e1" tabindex="-1">Société et contact</h3>
+                                        <p class="stepper-etape-desc">Ces informations permettent de vous identifier et de vous contacter.</p>
+                                        <div class="grille-champs">
+                                            <label for="insc-trans-nom">
+                                                Nom du contact <span class="requis">*</span>
+                                                <input type="text" id="insc-trans-nom" name="nom" class="form-input" placeholder="Votre nom" autocomplete="name" required>
+                                            </label>
+                                            <label for="insc-trans-societe">
+                                                Nom de la société <span class="requis">*</span>
+                                                <input type="text" id="insc-trans-societe" name="societe" class="form-input" placeholder="Ex. Trans-Africa SARL" autocomplete="organization" required>
+                                            </label>
+                                            <label for="insc-trans-email">
+                                                E-mail professionnel <span class="requis">*</span>
+                                                <input type="email" id="insc-trans-email" name="email" class="form-input" placeholder="contact@societe.com" autocomplete="email" required>
+                                            </label>
+                                            <label for="insc-trans-telephone">
+                                                Téléphone <span class="requis">*</span>
+                                                <input type="tel" id="insc-trans-telephone" name="telephone" class="form-input" placeholder="Indicatif + numéro" autocomplete="tel" inputmode="tel" required>
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <!-- ÉTAPE 2 : Activité -->
+                                    <div class="stepper-etape" data-etape="2" role="group" aria-labelledby="titre-e2" aria-hidden="true">
+                                        <h3 class="stepper-etape-titre" id="titre-e2" tabindex="-1">Activité</h3>
+                                        <p class="stepper-etape-desc">Indiquez où vous opérez et ce que vous savez traiter.</p>
+
+                                        <fieldset class="form-section" style="margin:0;">
+                                            <legend class="titre-section">Zone de couverture <span class="requis">*</span></legend>
+                                            <p class="desc-section">Sélectionnez les pays où vous opérez.</p>
+                                            <div class="chip-group" id="liste-pays-couverts" role="group" aria-label="Pays couverts"></div>
+                                            <button type="button" class="lien-action" id="btn-tout-pays">Tout sélectionner</button>
+                                        </fieldset>
+
+                                        <fieldset class="form-section" style="margin:0;">
+                                            <legend class="titre-section">Modes de transport <span class="requis">*</span></legend>
+                                            <div class="chip-group" id="liste-modes-transport" role="group" aria-label="Modes de transport"></div>
+                                        </fieldset>
+
+                                        <fieldset class="form-section" style="margin:0;">
+                                            <legend class="titre-section">Types de colis acceptés <span class="requis">*</span></legend>
+                                            <div class="chip-group" id="liste-types-colis" role="group" aria-label="Types de colis acceptés"></div>
+                                        </fieldset>
+
+                                        <label for="insc-trans-specialites" class="pleine-largeur">
+                                            Spécialités <span class="opt">(optionnel)</span>
+                                            <input type="text" id="insc-trans-specialites" name="specialites" class="form-input" placeholder="Textile, Électronique">
+                                        </label>
+                                    </div>
+
+                                    <!-- ÉTAPE 3 : Sécurité -->
+                                    <div class="stepper-etape" data-etape="3" role="group" aria-labelledby="titre-e3" aria-hidden="true">
+                                        <h3 class="stepper-etape-titre" id="titre-e3" tabindex="-1">Vérification et sécurité</h3>
+                                        <p class="stepper-etape-desc">Votre registre sera vérifié avant l'activation du compte.</p>
+
+                                        <div>
+                                            <label for="insc-trans-registre">
+                                                N° de registre de commerce / agrément <span class="requis">*</span>
+                                                <input type="text" id="insc-trans-registre" name="registre" class="form-input" placeholder="Ex. RCCM-XX-2020-B-1234" required>
+                                            </label>
+                                            <p class="aide-champ">Ce numéro sera vérifié avant l'activation de votre compte.</p>
+                                        </div>
+
+                                        <div class="grille-champs">
+                                            <label for="insc-trans-mdp">
+                                                Mot de passe <span class="requis">*</span>
+                                                <span class="champ-avec-icone">
+                                                    <input type="password" id="insc-trans-mdp" name="mdp" class="form-input" placeholder="Min. 8 caractères" autocomplete="new-password" required>
+                                                    <button type="button" class="btn-oeil" data-cible="insc-trans-mdp" aria-label="Afficher le mot de passe">
+                                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                    </button>
+                                                </span>
+                                            </label>
+                                            <label for="insc-trans-mdp2">
+                                                Confirmer le mot de passe <span class="requis">*</span>
+                                                <span class="champ-avec-icone">
+                                                    <input type="password" id="insc-trans-mdp2" name="mdp2" class="form-input" placeholder="Min. 8 caractères" autocomplete="new-password" required>
+                                                    <button type="button" class="btn-oeil" data-cible="insc-trans-mdp2" aria-label="Afficher le mot de passe">
+                                                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                                    </button>
+                                                </span>
+                                            </label>
+                                        </div>
+                                        <p class="aide-champ">8 caractères minimum.</p>
+                                    </div>
+
+                                    <!-- ÉTAPE 4 : Récapitulatif -->
+                                    <div class="stepper-etape" data-etape="4" role="group" aria-labelledby="titre-e4" aria-hidden="true">
+                                        <h3 class="stepper-etape-titre" id="titre-e4" tabindex="-1">Récapitulatif</h3>
+                                        <p class="stepper-etape-desc">Vérifiez vos informations avant de créer votre compte.</p>
+
+                                        <fieldset class="form-section" style="margin:0;">
+                                            <legend class="titre-section">Vos informations</legend>
+                                            <div id="recap-contenu"></div>
+                                        </fieldset>
+
+                                        <div class="encadre-info">
+                                            <strong>Abonnement mensuel :</strong> <span id="prix-abo-label"></span> <span id="devise-abo-label"></span> (prix de démonstration). Sans abonnement actif, vous ne recevrez aucun nouveau dossier.
+                                        </div>
+
+                                        <label for="insc-trans-conditions" class="consentement">
+                                            <input type="checkbox" id="insc-trans-conditions" name="conditions" required>
+                                            <span>J'accepte les conditions et je comprends que mon inscription est soumise à vérification du registre/agrément, puis à un <strong>abonnement mensuel</strong> pour recevoir des dossiers. Sans abonnement actif, je ne recevrai aucun nouveau dossier. <a href="confidentialite.html">En savoir plus</a></span>
+                                        </label>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- Barre d'actions -->
+                            <div class="stepper-actions">
+                                <button type="button" class="btn btn-secondary stepper-actions-precedent" id="btn-precedent" style="display:none; color:var(--lien); border-color:var(--lien);">← Précédent</button>
+                                <button type="button" class="btn btn-primary stepper-actions-suivant" id="btn-suivant">Suivant →</button>
+                            </div>
+                            <p class="stepper-bascule">Déjà inscrit ? <a href="#" id="lien-connexion">Se connecter</a></p>
+                        </div>
+                    </form>
+
+                    <!-- Message d'erreur commun au client et au transitaire.
+                         Il etait place DANS le bloc transitaire : quand
+                         l'inscription d'un client echouait, le message partait
+                         dans un conteneur cache et l'utilisateur ne voyait rien
+                         se passer. Hors des deux formulaires, il reste visible
+                         dans les deux cas, et survit au remplacement de
+                         #champs-client par l'ecran de confirmation. -->
+                    <div id="erreur-inscription" class="alerte alerte-danger" style="display:none; margin-top:var(--espace-md);"></div>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-about">
+                    <a href="../index.html" class="footer-logo"><img src="../images/logo-orbite-sombre.svg" alt="" width="30" height="30"><span class="logo-texte">Vy<span class="logo-accent">Rix</span>coli</span></a>
+                    <p>Facilitation des démarches douanières pour l'e-commerce international en UEMOA.</p>
+                    <div class="footer-contact"><a class="footer-tel" href="tel:+2290129498329"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg><span>+229 01 29 49 83 29</span></a>
+                    <a class="footer-whatsapp" href="https://wa.me/2290129498329" target="_blank" rel="noopener noreferrer" aria-label="Écrire sur WhatsApp au +229 01 29 49 83 29"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884a9.82 9.82 0 0 1 6.988 2.896 9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg><span>WhatsApp</span></a>
+                </div>
+                </div>
+                <nav class="footer-nav">
+                    <h3>Navigation</h3>
+                    <ul>
+                        <li><a href="simulateur.html">Simulateur</a></li>
+                        <li><a href="guide.html">Guide</a></li>
+                        <li><a href="suivi.html">Suivre un colis</a></li>
+                        <li><a href="connexion.html">Connexion / Inscription</a></li>
+                    </ul>
+                </nav>
+                <nav class="footer-nav">
+                    <h3>Légales</h3>
+                    <ul>
+                        <li><a href="confidentialite.html">Confidentialité</a></li>
+                        <li><a href="contact.html">Contact</a></li>
+                        <li><a href="a-propos.html">À propos</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <p class="footer-copyright">© 2026 VyRixcoli • Tous droits réservés • UEMOA</p>
+        </div>
+    </footer>
+
+    <script src="../js/config.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/theme.js" defer></script>
+    <script src="../js/auth.js" defer></script>
+    <script src="../js/notifications.js" defer></script>
+    <script src="../js/routage.js" defer></script>
+<script src="../js/script.js" defer></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        /* ================= Constantes & utilitaires ================= */
+        const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        const TEL_RE = /^\+?[0-9\s.\-()]{8,}$/;
+        const MDP_MIN = 8;
+        const TOTAL_ETAPES = 4;
+        const TITRES = ['Société', 'Activité', 'Sécurité', 'Récapitulatif'];
+        const CLE_BRUT = 'vyrixcoli_brouillon_inscription_trans';
+
+        function creerPastille(name, value, libelle) {
+            const label = document.createElement('label');
+            label.className = 'chip';
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.name = name;
+            input.value = value;
+            input.id = 'chip-' + name + '-' + value;
+            const ind = document.createElement('span');
+            ind.className = 'indicateur';
+            ind.setAttribute('aria-hidden', 'true');
+            const txt = document.createElement('span');
+            txt.className = 'libelle-pastille';
+            txt.textContent = libelle;
+            label.appendChild(input);
+            label.appendChild(ind);
+            label.appendChild(txt);
+            return label;
+        }
+
+        function afficherErreurChamp(inputId, message) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.classList.add('erreur');
+            const label = input.closest('label');
+            if (!label) return;
+            const ancienne = label.querySelector('.erreur-champ');
+            if (ancienne) ancienne.remove();
+            const err = document.createElement('span');
+            err.className = 'erreur-champ';
+            err.textContent = message;
+            label.appendChild(err);
+        }
+
+        function effacerErreurChamp(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.classList.remove('erreur');
+            const label = input.closest('label');
+            if (!label) return;
+            const err = label.querySelector('.erreur-champ');
+            if (err) err.remove();
+        }
+
+        function afficherErreurGlobal(msg) {
+            const div = document.getElementById('erreur-inscription');
+            div.textContent = msg;
+            div.style.display = 'block';
+        }
+
+        function effacerErreurGlobal() {
+            const div = document.getElementById('erreur-inscription');
+            div.style.display = 'none';
+            div.textContent = '';
+        }
+
+        /* ================= Remplissage des listes ================= */
+        const selPaysClient = document.getElementById('insc-client-pays');
+        CONFIG.PAYS_UEMOA.forEach(p => selPaysClient.insertAdjacentHTML('beforeend', '<option value="' + p.code + '">' + p.nom + '</option>'));
+
+        const listePays = document.getElementById('liste-pays-couverts');
+        CONFIG.PAYS_UEMOA.forEach(p => listePays.appendChild(creerPastille('pays-couverts', p.code, p.nom)));
+
+        const listeModes = document.getElementById('liste-modes-transport');
+        CONFIG.MODES_TRANSPORT.forEach(m => listeModes.appendChild(creerPastille('modes-transport', m.id, m.libelle)));
+
+        const listeTypes = document.getElementById('liste-types-colis');
+        CONFIG.TYPES_COLIS.forEach(t => listeTypes.appendChild(creerPastille('types-colis', t.id, t.libelle)));
+
+        document.getElementById('prix-abo-label').textContent = CONFIG.PRIX_ABONNEMENT_MENSUEL.toLocaleString('fr-FR');
+        document.getElementById('devise-abo-label').textContent = CONFIG.DEVISE;
+
+        /* ================= État du stepper ================= */
+        let etapeCourante = 1;
+        let etapesValidees = {};
+
+        const piste = document.getElementById('stepper-piste');
+        const barre = document.getElementById('stepper-barre');
+        const compteur = document.getElementById('stepper-compteur');
+        const titreMob = document.getElementById('stepper-titre-mob');
+        const annonce = document.getElementById('stepper-annonce');
+        const btnSuivant = document.getElementById('btn-suivant');
+        const btnPrecedent = document.getElementById('btn-precedent');
+
+        function allerAEtape(n, silencieux) {
+            n = Math.max(1, Math.min(TOTAL_ETAPES, n));
+            etapeCourante = n;
+            piste.style.setProperty('--etape', n - 1);
+
+            document.querySelectorAll('.stepper-etape').forEach(el => {
+                const num = parseInt(el.getAttribute('data-etape'), 10);
+                el.setAttribute('aria-hidden', num === n ? 'false' : 'true');
+            });
+
+            // Indicateur
+            document.querySelectorAll('.stepper-step').forEach(btn => {
+                const num = parseInt(btn.getAttribute('data-goto'), 10);
+                btn.classList.remove('courante', 'validee', 'verrouille');
+                const accessible = num <= n || etapesValidees[num];
+                btn.disabled = !accessible;
+                if (num === n) btn.classList.add('courante');
+                else if (etapesValidees[num]) btn.classList.add('validee');
+                else btn.classList.add('verrouille');
+                if (num === n) btn.setAttribute('aria-current', 'step');
+                else btn.removeAttribute('aria-current');
+            });
+
+            // Liens de la ligne
+            document.querySelectorAll('.stepper-step-lien').forEach((lien, i) => {
+                lien.classList.toggle('validee', etapesValidees[i + 1]);
+            });
+
+            // Compteurs
+            compteur.textContent = 'Étape ' + n + ' sur ' + TOTAL_ETAPES;
+            titreMob.textContent = 'Étape ' + n + ' — ' + TITRES[n - 1];
+            barre.style.width = (n / TOTAL_ETAPES * 100) + '%';
+
+            // Boutons
+            btnPrecedent.style.display = n > 1 ? 'inline-flex' : 'none';
+            btnSuivant.textContent = n === TOTAL_ETAPES ? 'Créer mon compte transitaire' : 'Suivant →';
+
+            if (!silencieux) {
+                const titre = document.getElementById('titre-e' + n);
+                if (titre) titre.focus();
+                const zone = document.getElementById('stepper-piste');
+                if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            annonce.textContent = 'Étape ' + n + ' sur ' + TOTAL_ETAPES + ' : ' + TITRES[n - 1];
+            sauvegarderBrouillon();
+        }
+
+        /* ================= Validation par étape ================= */
+        function validerEtape(n) {
+            effacerErreurGlobal();
+            document.querySelectorAll('.erreur-champ').forEach(e => e.remove());
+            document.querySelectorAll('.erreur').forEach(e => e.classList.remove('erreur'));
+            let premier = null;
+            const erreurs = [];
+
+            function marquer(id, msg) {
+                afficherErreurChamp(id, msg);
+                erreurs.push(msg);
+                const el = document.getElementById(id);
+                if (!premier && el) premier = el;
+            }
+
+            if (n === 1) {
+                if (!document.getElementById('insc-trans-nom').value.trim()) marquer('insc-trans-nom', 'Le nom du contact est requis.');
+                if (!document.getElementById('insc-trans-societe').value.trim()) marquer('insc-trans-societe', 'Le nom de la société est requis.');
+                const email = document.getElementById('insc-trans-email').value.trim();
+                if (!email) marquer('insc-trans-email', 'L\'e-mail est requis.');
+                else if (!EMAIL_RE.test(email)) marquer('insc-trans-email', 'Format d\'e-mail invalide.');
+                const tel = document.getElementById('insc-trans-telephone').value.trim();
+                if (!tel) marquer('insc-trans-telephone', 'Le téléphone est requis.');
+                else if (!TEL_RE.test(tel)) marquer('insc-trans-telephone', 'Numéro de téléphone invalide.');
+            }
+
+            if (n === 2) {
+                if (document.querySelectorAll('input[name="pays-couverts"]:checked').length === 0) erreurs.push('Sélectionnez au moins un pays couvert.');
+                if (document.querySelectorAll('input[name="modes-transport"]:checked').length === 0) erreurs.push('Sélectionnez au moins un mode de transport.');
+                if (document.querySelectorAll('input[name="types-colis"]:checked').length === 0) erreurs.push('Sélectionnez au moins un type de colis.');
+            }
+
+            if (n === 3) {
+                if (!document.getElementById('insc-trans-registre').value.trim()) marquer('insc-trans-registre', 'Le numéro de registre est requis.');
+                const mdp = document.getElementById('insc-trans-mdp').value;
+                const mdp2 = document.getElementById('insc-trans-mdp2').value;
+                if (!mdp) marquer('insc-trans-mdp', 'Le mot de passe est requis.');
+                else if (mdp.length < MDP_MIN) marquer('insc-trans-mdp', MDP_MIN + ' caractères minimum.');
+                if (!mdp2) marquer('insc-trans-mdp2', 'Confirmez le mot de passe.');
+                else if (mdp && mdp !== mdp2) marquer('insc-trans-mdp2', 'Les mots de passe ne correspondent pas.');
+            }
+
+            if (n === 4) {
+                if (!document.getElementById('insc-trans-conditions').checked) erreurs.push('Vous devez accepter les conditions.');
+            }
+
+            // Erreurs groupées pour les pastilles (étape 2)
+            if (n === 2 && erreurs.length > 0) {
+                const div = document.createElement('div');
+                div.className = 'etape-erreurs';
+                div.innerHTML = '<ul>' + erreurs.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+                const etape = document.querySelector('.stepper-etape[data-etape="2"]');
+                etape.insertBefore(div, etape.children[2]);
+            }
+
+            if (premier) {
+                premier.focus();
+                premier.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else if (erreurs.length > 0) {
+                const zone = document.querySelector('.etape-erreurs');
+                if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            return erreurs.length === 0;
+        }
+
+        function etapeSuivante() {
+            if (!validerEtape(etapeCourante)) return;
+            etapesValidees[etapeCourante] = true;
+            if (etapeCourante < TOTAL_ETAPES) allerAEtape(etapeCourante + 1);
+            else envoyerInscription();
+        }
+
+        function etapePrecedente() {
+            if (etapeCourante > 1) allerAEtape(etapeCourante - 1);
+        }
+
+        /* ================= Récapitulatif ================= */
+        function afficherRecap() {
+            const nom = document.getElementById('insc-trans-nom').value.trim();
+            const societe = document.getElementById('insc-trans-societe').value.trim();
+            const email = document.getElementById('insc-trans-email').value.trim();
+            const tel = document.getElementById('insc-trans-telephone').value.trim();
+            const registre = document.getElementById('insc-trans-registre').value.trim();
+            const specialites = document.getElementById('insc-trans-specialites').value.trim();
+            const pays = Array.from(document.querySelectorAll('input[name="pays-couverts"]:checked')).map(c => {
+                const p = CONFIG.PAYS_UEMOA.find(x => x.code === c.value); return p ? p.nom : c.value;
+            });
+            const modes = Array.from(document.querySelectorAll('input[name="modes-transport"]:checked')).map(c => {
+                const m = CONFIG.MODES_TRANSPORT.find(x => x.id === c.value); return m ? m.libelle : c.value;
+            });
+            const types = Array.from(document.querySelectorAll('input[name="types-colis"]:checked')).map(c => {
+                const t = CONFIG.TYPES_COLIS.find(x => x.id === c.value); return t ? t.libelle : c.value;
+            });
+
+            const blocs = [
+                { etape: 1, titre: 'Société et contact', lignes: [
+                    ['Contact', nom || '—'], ['Société', societe || '—'], ['E-mail', email || '—'], ['Téléphone', tel || '—']
+                ]},
+                { etape: 2, titre: 'Activité', lignes: [
+                    ['Pays couverts', pays.join(', ') || '—'],
+                    ['Modes de transport', modes.join(', ') || '—'],
+                    ['Types de colis', types.join(', ') || '—'],
+                    ['Spécialités', specialites || '—']
+                ]},
+                { etape: 3, titre: 'Vérification et sécurité', lignes: [
+                    ['N° registre', registre || '—']
+                ]}
+            ];
+
+            document.getElementById('recap-contenu').innerHTML = blocs.map(b =>
+                '<div class="recap-bloc">' +
+                    '<div>' +
+                        '<p class="recap-valeur">' + b.titre + '</p>' +
+                        b.lignes.map(l => '<p class="recap-detail">' + l[0] + ' : ' + l[1] + '</p>').join('') +
+                    '</div>' +
+                    '<button type="button" class="btn-modifier" data-goto-etape="' + b.etape + '">Modifier</button>' +
+                '</div>'
+            ).join('');
+
+            document.querySelectorAll('[data-goto-etape]').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    allerAEtape(parseInt(this.getAttribute('data-goto-etape'), 10));
+                });
+            });
+        }
+
+        /* ================= Brouillon (sessionStorage, sans mot de passe) ================= */
+        function sauvegarderBrouillon() {
+            try {
+                sessionStorage.setItem(CLE_BRUT, JSON.stringify({
+                    etape: etapeCourante,
+                    validees: etapesValidees,
+                    nom: document.getElementById('insc-trans-nom').value,
+                    societe: document.getElementById('insc-trans-societe').value,
+                    email: document.getElementById('insc-trans-email').value,
+                    tel: document.getElementById('insc-trans-telephone').value,
+                    registre: document.getElementById('insc-trans-registre').value,
+                    specialites: document.getElementById('insc-trans-specialites').value,
+                    pays: Array.from(document.querySelectorAll('input[name="pays-couverts"]:checked')).map(c => c.value),
+                    modes: Array.from(document.querySelectorAll('input[name="modes-transport"]:checked')).map(c => c.value),
+                    types: Array.from(document.querySelectorAll('input[name="types-colis"]:checked')).map(c => c.value),
+                    conditions: document.getElementById('insc-trans-conditions').checked
+                }));
+            } catch (e) { /* sessionStorage indisponible */ }
+        }
+
+        function restaurerBrouillon() {
+            try {
+                const raw = sessionStorage.getItem(CLE_BRUT);
+                if (!raw) return false;
+                const d = JSON.parse(raw);
+                document.getElementById('insc-trans-nom').value = d.nom || '';
+                document.getElementById('insc-trans-societe').value = d.societe || '';
+                document.getElementById('insc-trans-email').value = d.email || '';
+                document.getElementById('insc-trans-telephone').value = d.tel || '';
+                document.getElementById('insc-trans-registre').value = d.registre || '';
+                document.getElementById('insc-trans-specialites').value = d.specialites || '';
+                (d.pays || []).forEach(v => { const cb = document.querySelector('input[name="pays-couverts"][value="' + v + '"]'); if (cb) cb.checked = true; });
+                (d.modes || []).forEach(v => { const cb = document.querySelector('input[name="modes-transport"][value="' + v + '"]'); if (cb) cb.checked = true; });
+                (d.types || []).forEach(v => { const cb = document.querySelector('input[name="types-colis"][value="' + v + '"]'); if (cb) cb.checked = true; });
+                document.getElementById('insc-trans-conditions').checked = !!d.conditions;
+                etapesValidees = d.validees || {};
+                return d.etape || 1;
+            } catch (e) { return 1; }
+        }
+
+        /* ================= Envoi ================= */
+        async function envoyerInscription() {
+            /* Le mot de passe est demande a l'etape 3 : sans lui, le serveur
+               ne peut rien verifier et l'inscription echouerait. */
+            const mdp = document.getElementById('insc-trans-mdp').value;
+            if (!mdp) { afficherErreurGlobal('Le mot de passe est requis.'); return; }
+
+            const bouton = document.getElementById('btn-suivant');
+            if (bouton) bouton.disabled = true;
+            effacerErreurGlobal();
+            let u;
+            try {
+                u = await Api.inscrire({
+                    role: 'transitaire',
+                    nom: document.getElementById('insc-trans-nom').value.trim(),
+                    email: document.getElementById('insc-trans-email').value.trim(),
+                    telephone: document.getElementById('insc-trans-telephone').value.trim(),
+                    societe: document.getElementById('insc-trans-societe').value.trim(),
+                    registre: document.getElementById('insc-trans-registre').value.trim(),
+                    paysCouverts: Array.from(document.querySelectorAll('input[name="pays-couverts"]:checked')).map(c => c.value),
+                    modes: Array.from(document.querySelectorAll('input[name="modes-transport"]:checked')).map(c => c.value),
+                    typesColis: Array.from(document.querySelectorAll('input[name="types-colis"]:checked')).map(c => c.value),
+                    specialites: document.getElementById('insc-trans-specialites').value.split(',').map(x => x.trim()).filter(Boolean),
+                    motDePasse: mdp
+                });
+            } catch (err) {
+                afficherErreurGlobal(err.message || 'Inscription impossible.');
+                if (bouton) bouton.disabled = false;
+                return;
+            }
+            try { sessionStorage.removeItem(CLE_BRUT); } catch (e) {}
+
+            // Écran de succès
+            document.getElementById('stepper-piste').parentElement.style.display = 'none';
+            document.querySelector('.stepper-progress').style.display = 'none';
+            document.querySelector('.stepper-barre').style.display = 'none';
+            document.querySelector('.stepper-actions').style.display = 'none';
+            const trans = document.getElementById('champs-transitaire');
+            trans.innerHTML =
+                '<div class="stepper-succes">' +
+                    '<div class="stepper-succes-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>' +
+                    '<h2 style="font-size:1.25rem;">Votre compte a été créé</h2>' +
+                    '<p style="color:var(--gris-clair); max-width:440px; margin:0 auto var(--espace-lg);">Bienvenue <strong>' + u.societe + '</strong>. Voici les prochaines étapes :</p>' +
+                    '<ol style="text-align:left; max-width:440px; margin:0 auto var(--espace-xl); padding-left:var(--espace-lg); color:var(--texte);">' +
+                        '<li style="margin-bottom:var(--espace-sm);">Vérification de votre registre de commerce / agrément</li>' +
+                        '<li style="margin-bottom:var(--espace-sm);">Souscription de l\'abonnement mensuel (' + CONFIG.PRIX_ABONNEMENT_MENSUEL.toLocaleString('fr-FR') + ' ' + CONFIG.DEVISE + ')</li>' +
+                        '<li>Accès à votre espace transitaire et aux demandes entrantes</li>' +
+                    '</ol>' +
+                    '<a href="abonnement.html" class="btn btn-primary">Aller à mon abonnement</a>' +
+                    '<p style="margin-top:var(--espace-md); font-size:.875rem;"><a href="connexion.html" style="color:var(--cyan); text-decoration:underline;">Retour à la connexion</a></p>' +
+                '</div>';
+        }
+
+        /* ================= Écouteurs ================= */
+        btnSuivant.addEventListener('click', etapeSuivante);
+        btnPrecedent.addEventListener('click', etapePrecedente);
+
+        document.querySelectorAll('.stepper-step').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const n = parseInt(this.getAttribute('data-goto'), 10);
+                if (n <= etapeCourante || etapesValidees[n] || (n === etapeCourante + 1 && validerEtape(etapeCourante))) {
+                    etapesValidees[etapeCourante] = true;
+                    allerAEtape(n);
+                }
+            });
+        });
+
+        // Bouton « Tout sélectionner »
+        let toutPaysCoche = false;
+        document.getElementById('btn-tout-pays').addEventListener('click', function () {
+            toutPaysCoche = !toutPaysCoche;
+            listePays.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = toutPaysCoche; });
+            this.textContent = toutPaysCoche ? 'Tout désélectionner' : 'Tout sélectionner';
+            sauvegarderBrouillon();
+        });
+
+        // Boutons œil
+        document.querySelectorAll('.btn-oeil').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const cible = document.getElementById(this.getAttribute('data-cible'));
+                if (!cible) return;
+                const show = cible.type === 'password';
+                cible.type = show ? 'text' : 'password';
+                this.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+                this.style.color = show ? 'var(--cyan)' : 'var(--gris-clair)';
+            });
+        });
+
+        // Lien bascule connexion
+        document.getElementById('lien-connexion').addEventListener('click', function (e) {
+            e.preventDefault();
+            document.getElementById('onglet-connexion').click();
+        });
+
+        /* Le même retour, mais depuis l'écran de choix du rôle : c'est là
+           que se trouve un visiteur déjà inscrit. */
+        const btnRetourRoles = document.getElementById('retour-connexion-roles');
+        if (btnRetourRoles) {
+            btnRetourRoles.addEventListener('click', function () {
+                document.getElementById('onglet-connexion').click();
+            });
+        }
+
+        // Effacer les erreurs à la saisie
+        document.getElementById('form-inscription').addEventListener('input', function (e) {
+            if (e.target.classList && e.target.classList.contains('form-input')) {
+                effacerErreurChamp(e.target.id);
+                sauvegarderBrouillon();
+            }
+        });
+
+        // Entrée = Suivant (sauf étape 4)
+        document.getElementById('champs-transitaire').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT' && etapeCourante < TOTAL_ETAPES) {
+                e.preventDefault();
+                etapeSuivante();
+            }
+        });
+
+        // Mise à jour du récapitulatif quand on arrive à l'étape 4
+        const obs = new MutationObserver(function () {
+            if (etapeCourante === TOTAL_ETAPES && !document.getElementById('recap-contenu').innerHTML) afficherRecap();
+        });
+        obs.observe(document.getElementById('stepper-piste'), { childList: true, subtree: true });
+
+        /* ================= Onglets & choix du rôle ================= */
+        const oC = document.getElementById('onglet-connexion');
+        const oI = document.getElementById('onglet-inscription');
+        const pC = document.getElementById('panneau-connexion');
+        const pI = document.getElementById('panneau-inscription');
+
+        oC.addEventListener('click', function () {
+            oC.classList.add('active'); oI.classList.remove('active');
+            pC.style.display = 'block'; pI.style.display = 'none';
+        });
+        oI.addEventListener('click', function () {
+            oI.classList.add('active'); oC.classList.remove('active');
+            pI.style.display = 'block'; pC.style.display = 'none';
+        });
+
+        let roleChoisi = null;
+        function activerOngletInscription() {
+            oI.classList.add('active'); oC.classList.remove('active');
+            pI.style.display = 'block'; pC.style.display = 'none';
+        }
+
+        document.querySelectorAll('.role-card').forEach(card => {
+            function choisir() {
+                document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selectionne'));
+                card.classList.add('selectionne');
+                roleChoisi = card.getAttribute('data-role');
+                activerOngletInscription();
+                effacerErreurGlobal();
+                if (roleChoisi === 'client') {
+                    document.getElementById('champs-client').style.display = 'flex';
+                    document.getElementById('champs-transitaire').style.display = 'none';
+                } else {
+                    document.getElementById('champs-client').style.display = 'none';
+                    const t = document.getElementById('champs-transitaire');
+                    t.style.display = 'flex';
+                    const etapeRestore = restaurerBrouillon();
+                    allerAEtape(etapeRestore, true);
+                    if (etapeCourante === TOTAL_ETAPES) afficherRecap();
+                }
+            }
+            card.addEventListener('click', choisir);
+            card.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(); } });
+        });
+
+        /* ================= Formulaire connexion ================= */
+
+        /* La connexion a sa propre zone d'erreur : celle de l'inscription
+           se trouve dans l'autre panneau, masque tant qu'on est sur
+           l'onglet « Connexion ». Partager la meme aurait rendu tout
+           message invisible. */
+        function afficherErreurConnexion(msg) {
+            const div = document.getElementById('erreur-connexion');
+            div.textContent = msg;
+            div.style.display = 'block';
+        }
+        function effacerErreurConnexion() {
+            const div = document.getElementById('erreur-connexion');
+            div.style.display = 'none';
+            div.textContent = '';
+        }
+
+        document.getElementById('form-connexion').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const email = document.getElementById('connexion-email').value.trim();
+            const mdp = document.getElementById('connexion-mdp').value;
+            if (!email) { afficherErreurConnexion('Veuillez saisir votre e-mail.'); return; }
+            if (!mdp) { afficherErreurConnexion('Veuillez saisir votre mot de passe.'); return; }
+
+            const bouton = e.target.querySelector('button[type=submit]');
+            if (bouton) bouton.disabled = true;
+            effacerErreurConnexion();
+            try {
+                /* Le serveur verifie le mot de passe : c'est une requete
+                   reseau, pas une lecture du stockage local. */
+                const u = await Api.connecter(email, mdp);
+                window.location.href = (u.role === 'transitaire')
+                    ? VYR.prefixe() + 'tableau-de-bord.html'
+                    : VYR.prefixe() + 'mes-dossiers.html';
+            } catch (err) {
+                /* Message identique que l'e-mail existe ou non, et delai
+                   de reponse identique : sinon on offre un service
+                   d'enumeration des comptes. */
+                afficherErreurConnexion(err.message || 'Connexion impossible.');
+                if (bouton) bouton.disabled = false;
+            }
+        });
+
+        /* ================= Formulaire client ================= */
+        function validerClient() {
+            document.querySelectorAll('#champs-client .erreur-champ').forEach(e => e.remove());
+            document.querySelectorAll('#champs-client .erreur').forEach(e => e.classList.remove('erreur'));
+            let premier = null;
+            function marquer(id, msg) {
+                afficherErreurChamp(id, msg);
+                const el = document.getElementById(id);
+                if (!premier && el) premier = el;
+            }
+            if (!document.getElementById('insc-client-nom').value.trim()) marquer('insc-client-nom', 'Le nom est requis.');
+            const email = document.getElementById('insc-client-email').value.trim();
+            if (!email) marquer('insc-client-email', 'L\'e-mail est requis.');
+            else if (!EMAIL_RE.test(email)) marquer('insc-client-email', 'Format d\'e-mail invalide.');
+            if (!document.getElementById('insc-client-pays').value) marquer('insc-client-pays', 'Sélectionnez un pays.');
+            const mdp = document.getElementById('insc-client-mdp').value;
+            if (!mdp) marquer('insc-client-mdp', 'Le mot de passe est requis.');
+            else if (mdp.length < MDP_MIN) marquer('insc-client-mdp', MDP_MIN + ' caractères minimum.');
+            if (premier) { premier.focus(); premier.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+            return !premier;
+        }
+
+        document.getElementById('form-inscription').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            if (!roleChoisi) { afficherErreurGlobal('Choisissez un rôle (client ou transitaire).'); return; }
+            if (roleChoisi === 'client') {
+                if (!validerClient()) return;
+                const bouton = e.target.querySelector('#btn-inscription-client');
+                if (bouton) bouton.disabled = true;
+                effacerErreurGlobal();
+                let u;
+                try {
+                    /* Le serveur hache et enregistre le mot de passe :
+                       cette étape est une requête réseau. */
+                    u = await Api.inscrire({
+                        role: 'client',
+                        nom: document.getElementById('insc-client-nom').value.trim(),
+                        email: document.getElementById('insc-client-email').value.trim(),
+                        motDePasse: document.getElementById('insc-client-mdp').value,
+                        telephone: document.getElementById('insc-client-telephone').value.trim(),
+                        pays: document.getElementById('insc-client-pays').value
+                    });
+                } catch (err) {
+                    afficherErreurGlobal(err.message || 'Inscription impossible.');
+                    if (bouton) bouton.disabled = false;
+                    return;
+                }
+                /* Même écran de confirmation que le transitaire, sans alerte
+                   bloquante : l'inscription client est immédiate et gratuite,
+                   il n'y a donc rien à vérifier. */
+                document.querySelector('.roles-grid').style.display = 'none';
+                const bascule = document.querySelector('.bascule-connexion');
+                if (bascule) bascule.style.display = 'none';
+                document.getElementById('champs-client').innerHTML =
+                    '<div class="stepper-succes">' +
+                        '<div class="stepper-succes-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>' +
+                        '<h2 style="font-size:1.25rem;">Votre compte a été créé</h2>' +
+                        '<p style="color:var(--gris-clair); max-width:440px; margin:0 auto var(--espace-lg);">Bienvenue <strong>' + u.nom + '</strong>. Voici les prochaines étapes :</p>' +
+                        '<ol style="text-align:left; max-width:440px; margin:0 auto var(--espace-xl); padding-left:var(--espace-lg); color:var(--texte);">' +
+                            '<li style="margin-bottom:var(--espace-sm);">Simuler le coût de vos taxes douanières</li>' +
+                            '<li style="margin-bottom:var(--espace-sm);">Déposer un dossier auprès d’un transitaire</li>' +
+                            '<li>Suivre votre colis en temps réel</li>' +
+                        '</ol>' +
+                        '<a href="' + VYR.prefixe() + 'mes-dossiers.html" class="btn btn-primary">Créer mon premier dossier</a>' +
+                        '<p style="margin-top:var(--espace-md); font-size:.875rem;"><a href="' + VYR.prefixe() + 'simulateur.html" style="color:var(--cyan); text-decoration:underline;">Simuler mes taxes d’abord</a></p>' +
+                    '</div>';
+                return;
+            } else {
+                allerAEtape(TOTAL_ETAPES);
+            }
+        });
+
+        // État initial du stepper
+        allerAEtape(1, true);
+    });
+    </script>
+</body>
+</html>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             

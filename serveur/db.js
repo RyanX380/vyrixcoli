@@ -1,0 +1,296 @@
+/* ============================================================
+   VyRixcoli — base de données
+   ------------------------------------------------------------
+   SQLite via le module natif node:sqlite (Node >= 22.5), aucune
+   dépendance à compiler. Le fichier vit dans serveur/donnees/ ;
+   il n'est jamais servi par le serveur web.
+
+   Toutes les requêtes passent par db.js : aucune SQL n'est écrite
+   ailleurs dans le code.
+   ============================================================ */
+
+'use strict';
+
+const { DatabaseSync } = require('node:sqlite');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const DOSSIER = path.join(__dirname, 'donnees');
+if (!fs.existsSync(DOSSIER)) fs.mkdirSync(DOSSIER, { recursive: true });
+
+const FICHIER = process.env.VYR_BDD || path.join(DOSSIER, 'vyrixcoli.db');
+
+const db = new DatabaseSync(FICHIER);
+
+db.exec('PRAGMA journal_mode = WAL');
+db.exec('PRAGMA foreign_keys = ON');
+
+/* ============================================================
+   SCHÉMA
+   ============================================================ */
+
+db.exec(`
+/* ---------- Comptes ---------- */
+CREATE TABLE IF NOT EXISTS utilisateurs (
+    id            TEXT PRIMARY KEY,
+    role          TEXT NOT NULL CHECK (role IN ('client','transitaire')),
+    nom           TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE,
+    telephone     TEXT NOT NULL DEFAULT '',
+    pays          TEXT NOT NULL DEFAULT '',
+    /* hash bcrypt, jamais le mot de passe en clair */
+    mot_de_passe  TEXT NOT NULL,
+    actif         INTEGER NOT NULL DEFAULT 1,
+    cree_le       TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* ---------- Profil transitaire ---------- */
+CREATE TABLE IF NOT EXISTS transitaires (
+    user_id              TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    societe              TEXT NOT NULL,
+    registre             TEXT NOT NULL DEFAULT '',
+    pays_couverts        TEXT NOT NULL DEFAULT '[]',   -- JSON
+    modes                TEXT NOT NULL DEFAULT '[]',   -- JSON
+    types_colis          TEXT NOT NULL DEFAULT '[]',   -- JSON
+    specialites          TEXT NOT NULL DEFAULT '[]',   -- JSON
+    statut_verification  TEXT NOT NULL DEFAULT 'en_attente'
+                          CHECK (statut_verification IN ('en_attente','verifie','refuse')),
+    note_moyenne          REAL NOT NULL DEFAULT 0,
+    nombre_avis          INTEGER NOT NULL DEFAULT 0,
+    delai_reponse_heures INTEGER NOT NULL DEFAULT 48
+);
+
+/* ---------- Abonnement ---------- */
+/* statut : essai = délai de paiement en cours, actif = payé,
+   suspendu = délai dépassé sans paiement, expire = terme atteint */
+CREATE TABLE IF NOT EXISTS abonnements (
+    transitaire_id TEXT PRIMARY KEY REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    statut         TEXT NOT NULL DEFAULT 'essai'
+                   CHECK (statut IN ('aucun','essai','actif','suspendu','expire')),
+    debut          TEXT,
+    fin            TEXT
+);
+
+/* ---------- Dossiers ---------- */
+/* colis et coordonnees sont des objets : ils sont stockes en JSON
+   plutot qu'echappes en colonnes, sinon chaque nouveau champ du
+   formulaire impose une migration. Le reste du site lit d.colis.type,
+   d.coordonnees.ville… : la forme est preservee a l'identique. */
+CREATE TABLE IF NOT EXISTS dossiers (
+    id                TEXT PRIMARY KEY,
+    numero            TEXT NOT NULL UNIQUE,
+    client_id         TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    transitaire_id    TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    colis             TEXT NOT NULL DEFAULT '{}',    -- JSON
+    coordonnees       TEXT NOT NULL DEFAULT '{}',    -- JSON
+    historique        TEXT NOT NULL DEFAULT '[]',    -- JSON
+    avis              TEXT,                          -- JSON ou NULL
+    statut            TEXT NOT NULL DEFAULT 'brouillon',
+    demande_active_id TEXT,
+    cree_le           TEXT NOT NULL DEFAULT (datetime('now')),
+    maj_le            TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS documents (
+    id          TEXT PRIMARY KEY,
+    dossier_id  TEXT NOT NULL REFERENCES dossiers(id) ON DELETE CASCADE,
+    nom         TEXT NOT NULL,
+    type        TEXT NOT NULL DEFAULT '',
+    taille      INTEGER NOT NULL DEFAULT 0,
+    chemin      TEXT NOT NULL DEFAULT '',   -- fichier sur le disque serveur
+    cree_le     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* ---------- Demandes client → transitaire ---------- */
+CREATE TABLE IF NOT EXISTS demandes (
+    id             TEXT PRIMARY KEY,
+    dossier_id     TEXT NOT NULL REFERENCES dossiers(id) ON DELETE CASCADE,
+    transitaire_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    statut         TEXT NOT NULL DEFAULT 'en_attente'
+                   CHECK (statut IN ('en_attente','acceptee','refusee','expiree','annulee')),
+    motif_refus    TEXT NOT NULL DEFAULT '',
+    cree_le        TEXT NOT NULL DEFAULT (datetime('now')),
+    rep_le         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS dossiers_exclus (
+    dossier_id     TEXT NOT NULL REFERENCES dossiers(id) ON DELETE CASCADE,
+    transitaire_id TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    PRIMARY KEY (dossier_id, transitaire_id)
+);
+
+/* ---------- Messagerie ---------- */
+CREATE TABLE IF NOT EXISTS conversations (
+    id         TEXT PRIMARY KEY,
+    dossier_id TEXT REFERENCES dossiers(id) ON DELETE SET NULL,
+    a_id       TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    b_id       TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    maj_le     TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (dossier_id, a_id, b_id)
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id              TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    expediteur_id   TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    texte           TEXT NOT NULL DEFAULT '',
+    lu              INTEGER NOT NULL DEFAULT 0,
+    cree_le         TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* ---------- Divers ---------- */
+CREATE TABLE IF NOT EXISTS favoris (
+    user_id         TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    transitaire_id  TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, transitaire_id)
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id         TEXT PRIMARY KEY,
+    user_id    TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    type       TEXT NOT NULL DEFAULT '',
+    texte      TEXT NOT NULL DEFAULT '',
+    lien       TEXT NOT NULL DEFAULT '',
+    lu         INTEGER NOT NULL DEFAULT 0,
+    cree_le    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS avis (
+    id              TEXT PRIMARY KEY,
+    transitaire_id  TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    client_id       TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    note            INTEGER NOT NULL CHECK (note BETWEEN 1 AND 5),
+    texte           TEXT NOT NULL DEFAULT '',
+    cree_le         TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS paiements (
+    id              TEXT PRIMARY KEY,
+    transitaire_id  TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    montant         REAL NOT NULL,
+    devise          TEXT NOT NULL,
+    mode            TEXT NOT NULL DEFAULT '',
+    reference       TEXT NOT NULL DEFAULT '',
+    statut          TEXT NOT NULL DEFAULT 'en_attente',
+    confirme_le     TEXT,
+    cree_le         TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* ---------- Sessions ---------- */
+/* Une ligne par session : le cookie ne contient qu'un jeton
+   aléatoire, rien de sensible n'est stocké côté client. */
+CREATE TABLE IF NOT EXISTS sessions (
+    jeton       TEXT PRIMARY KEY,
+    user_id     TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    expire_le   TEXT NOT NULL,
+    cree_le     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_dossiers_client      ON dossiers(client_id);
+CREATE INDEX IF NOT EXISTS idx_dossiers_transitaire ON dossiers(transitaire_id);
+CREATE INDEX IF NOT EXISTS idx_demandes_transitaire ON demandes(transitaire_id, statut);
+CREATE INDEX IF NOT EXISTS idx_messages_conv        ON messages(conversation_id, cree_le);
+CREATE INDEX IF NOT EXISTS idx_notifs_user          ON notifications(user_id, cree_le);
+CREATE INDEX IF NOT EXISTS idx_sessions_user        ON sessions(user_id);
+`);
+
+/* ============================================================
+   MIGRATIONS
+   ------------------------------------------------------------
+   CREATE TABLE IF NOT EXISTS ne modifie jamais une table déjà
+   créée : les colonnes ajoutées par la suite le sont ici, une
+   par une, seulement si elles manquent.
+   ============================================================ */
+
+(function migrerDossiers() {
+    let colonnes = [];
+    try {
+        colonnes = db.prepare('PRAGMA table_info(dossiers)').all().map(c => c.name);
+    } catch (e) {
+        /* Repli : si la requête n'est pas exécutable telle quelle,
+           on tente l'ajout direct et on ignore « déjà là ». */
+        colonnes = [];
+    }
+    function ajouterColonne(nom, sql) {
+        if (colonnes.length && colonnes.indexOf(nom) >= 0) return;
+        try {
+            db.exec(sql);
+        } catch (e) {
+            if (!/duplicate column/i.test(String(e.message))) throw e;
+        }
+    }
+    /* Fenêtres de livraison (serveur/estimation.js) : la date de
+       commande + le trajet donnent une fin prévue ; le chrono de la
+       page suivi est décompté JUSQU'À cette date, jamais local. */
+    ajouterColonne('date_prevue_debut', 'ALTER TABLE dossiers ADD COLUMN date_prevue_debut TEXT');
+    ajouterColonne('date_prevue_fin', 'ALTER TABLE dossiers ADD COLUMN date_prevue_fin TEXT');
+})();
+
+/* ============================================================
+   Raccourcis
+   ============================================================ */
+
+/* Prépare une requête réutilisable. */
+function requete(sql) {
+    return db.prepare(sql);
+}
+
+/* Les paramètres ne sont PLUS insérés dans le texte de la requête :
+   ils sont liés par SQLite (prepared statement). Le texte et la
+   donnée ne se mélangent jamais, ce qui ferme l'injection SQL.
+
+   Seuls les scalaires sont acceptés. Un tableau ou un objet — c'est
+   par là que passait l'attaque : un JSON du type
+   { "demandeActiveId": ["(SELECT …)"] } serait converti en SQL non
+   quoté — est refusé avec une erreur explicite. */
+function normaliserParametre(valeur, indice) {
+    if (valeur === null || valeur === undefined) return null;
+    const t = typeof valeur;
+    if (t === 'string') return valeur;
+    if (t === 'number') return Number.isFinite(valeur) ? valeur : null;
+    if (t === 'bigint') return valeur;
+    if (t === 'boolean') return valeur ? 1 : 0;
+    if (valeur instanceof Uint8Array) return valeur;
+    throw new TypeError('Paramètre SQL n°' + (indice + 1) +
+        ' refusé : type ' + (Array.isArray(valeur) ? 'tableau' : t) +
+        ' non autorisé.');
+}
+
+/* Un paramètre par « ? » ; s'il en manque, NULL (comme avant) ;
+   s'il en reste, ils sont ignorés. */
+function liaison(sql, params) {
+    const nombre = (sql.match(/\?/g) || []).length;
+    const sortie = [];
+    for (let i = 0; i < nombre; i++) {
+        sortie.push(normaliserParametre(params[i], i));
+    }
+    return sortie;
+}
+
+function tout(sql, ...params) {
+    return db.prepare(sql).all(...liaison(sql, params));
+}
+
+function un(sql, ...params) {
+    return db.prepare(sql).get(...liaison(sql, params));
+}
+
+function executer(sql, ...params) {
+    return db.prepare(sql).run(...liaison(sql, params));
+}
+
+/* Exécute une fonction dans une transaction : tout est validé,
+   ou rien ne l'est. */
+function transaction(fn) {
+    db.exec('BEGIN');
+    try {
+        const r = fn();
+        db.exec('COMMIT');
+        return r;
+    } catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+    }
+}
+
+module.exports = { db, tout, un, executer, transaction, requete, FICHIER };

@@ -1,0 +1,20 @@
+﻿const { chromium } = require("playwright-core");
+(async () => {
+  const nav = await chromium.launch({ executablePath: "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe", args: ["--headless=new","--disable-gpu","--hide-scrollbars"] });
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage();
+  await page.goto("http://localhost:3000/pages/simulateur.html", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(700);
+  await page.selectOption("#pays", "SN");
+  await page.selectOption("#origine", "uemoa");
+  await page.fill("#valeur", "450000");
+  await page.fill("#droit-douane", "20");
+  await page.fill("#poids", "2.5");
+  await page.click("#form-simulateur button[type=submit]");
+  await page.waitForTimeout(1000);
+  await page.screenshot({ path: "E:/VyRixcoli/_dev/captures/simulateur-nouveau.png", fullPage: false });
+  const t = await page.evaluate(() => document.getElementById("total-estime").textContent);
+  console.log("  total affiche : " + t);
+  await nav.close();
+})();
