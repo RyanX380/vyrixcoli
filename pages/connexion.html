@@ -456,6 +456,21 @@
         const annonce = document.getElementById('stepper-annonce');
         const btnSuivant = document.getElementById('btn-suivant');
         const btnPrecedent = document.getElementById('btn-precedent');
+        const zoneStepper = document.querySelector('.stepper-zone');
+
+        /* Les 4 étapes sont posées côte à côte dans la piste : la zone
+           doit prendre la hauteur de l'étape VISIBLE, pas celle de la
+           plus grande. Sans cela, un grand vide sépare les champs du
+           bouton « Suivant ». */
+        function ajusterHauteurStepper() {
+            if (!zoneStepper) return;
+            const active = document.querySelector('.stepper-etape[data-etape="' + etapeCourante + '"]');
+            zoneStepper.style.height = active ? active.offsetHeight + 'px' : '';
+        }
+        if (window.ResizeObserver && zoneStepper) {
+            const roStepper = new ResizeObserver(ajusterHauteurStepper);
+            document.querySelectorAll('.stepper-etape').forEach(el => roStepper.observe(el));
+        }
 
         function allerAEtape(n, silencieux) {
             n = Math.max(1, Math.min(TOTAL_ETAPES, n));
@@ -501,6 +516,9 @@
                 if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
             annonce.textContent = 'Étape ' + n + ' sur ' + TOTAL_ETAPES + ' : ' + TITRES[n - 1];
+            /* Après le changement d'étape : la zone se recale sur la
+               hauteur de la nouvelle étape. */
+            requestAnimationFrame(ajusterHauteurStepper);
             sauvegarderBrouillon();
         }
 

@@ -335,29 +335,43 @@ section {
 .hero .container {
     position: relative;
     z-index: 1;
-    text-align: center;
+    /* Le titre reste à gauche au lieu de traverser toute la page. */
+    text-align: left;
     padding: var(--espace-xl) var(--espace-md);
 }
 
 .hero h1 {
     color: var(--blanc);
     font-size: clamp(2.2rem, 5vw, 4rem);
-    margin-bottom: var(--espace-lg);
+    /* Assez large pour « Retirez vos colis », assez étroit pour ne
+       pas étaler le titre sur toute la longueur de l'écran. */
+    max-width: 700px;
+    margin: 0 0 var(--espace-lg);
     letter-spacing: -.02em;
+    line-height: 1.12;
+    text-wrap: balance;
+}
+
+/* Deuxième ligne du titre : dégradé cyan, comme les liens du site. */
+.hero-accent {
+    background: linear-gradient(120deg, var(--cyan) 0%, #7DD3FC 60%, #E0F2FE 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
 }
 
 .hero p {
     color: rgba(255, 255, 255, .85);
     font-size: 1.25rem;
-    max-width: 600px;
-    margin: 0 auto var(--espace-xl);
+    max-width: 560px;
+    margin: 0 0 var(--espace-xl);
     line-height: 1.6;
 }
 
 .hero-buttons {
     display: flex;
     gap: var(--espace-md);
-    justify-content: center;
+    justify-content: flex-start;
     flex-wrap: wrap;
     margin-bottom: var(--espace-xl);
 }
@@ -422,7 +436,7 @@ section {
 .hero-badges {
     display: flex;
     gap: var(--espace-sm);
-    justify-content: center;
+    justify-content: flex-start;
     flex-wrap: wrap;
 }
 
@@ -1900,10 +1914,19 @@ a:hover {
     width: 100%;
     max-width: 100%;
     min-width: 0;
+    /* La hauteur est pilotée par le script (connexion.html) : la piste
+       aligne les 4 étapes côte à côte, donc sans cela la zone prend la
+       hauteur de la plus grande et laisse un grand vide sous les
+       champs de l'étape courante. */
+    transition: height 300ms cubic-bezier(.4, 0, .2, 1);
 }
 
 .stepper-piste {
     display: flex;
+    /* Chaque étape garde SA hauteur : sans cela elles s'étirent
+       toutes à la hauteur de la plus grande, et l'étape affichée
+       laisse un grand vide sous ses champs. */
+    align-items: flex-start;
     width: 100%;
     transform: translateX(calc(var(--etape, 0) * -100%));
     transition: transform 350ms cubic-bezier(.4, 0, .2, 1);
