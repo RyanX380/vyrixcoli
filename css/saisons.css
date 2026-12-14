@@ -317,25 +317,25 @@ html.saison-noel .page-header,
 html.saison-nouvel-an .page-header,
 html.saison-ramadan .page-header,
 html.saison-paques .page-header {
-    background-image:
+    background:
         linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
         url('../images/saisons/noel.jpg') center/cover no-repeat,
         linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
 }
 html.saison-nouvel-an .page-header {
-    background-image:
+    background:
         linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
         url('../images/saisons/nouvel-an.jpg') center/cover no-repeat,
         linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
 }
 html.saison-ramadan .page-header {
-    background-image:
+    background:
         linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
         url('../images/saisons/ramadan.jpg') center/cover no-repeat,
         linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
 }
 html.saison-paques .page-header {
-    background-image:
+    background:
         linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
         url('../images/saisons/paques.jpg') center/cover no-repeat,
         linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
@@ -488,54 +488,6 @@ html.saison-paques .hero h1,    html.saison-paques .hero p {
 }
 
 /* ============================================================
-   ILLUSTRATION ÉCLAIRCIE
-   ------------------------------------------------------------
-   La partie gauche des visuels est peinte très sombre (nuit, mer).
-   L'image passe sur un calque dédié, que l'on peut éclaircir sans
-   toucher au texte ni aux boutons qui restent au-dessus.
-   ============================================================ */
-html.saison-noel .hero,
-html[data-theme="sombre"].saison-noel .hero,
-html.saison-nouvel-an .hero,
-html[data-theme="sombre"].saison-nouvel-an .hero,
-html.saison-ramadan .hero,
-html[data-theme="sombre"].saison-ramadan .hero,
-html.saison-paques .hero,
-html[data-theme="sombre"].saison-paques .hero {
-    position: relative;
-    isolation: isolate;
-}
-
-html.saison-noel .hero::before,
-html[data-theme="sombre"].saison-noel .hero::before {
-    content: ''; display: block; position: absolute; inset: 0;
-    background: url('../images/saisons/noel.jpg') center/cover no-repeat;
-    filter: brightness(1.35) saturate(1.05);
-    z-index: -1; pointer-events: none;
-}
-html.saison-nouvel-an .hero::before,
-html[data-theme="sombre"].saison-nouvel-an .hero::before {
-    content: ''; display: block; position: absolute; inset: 0;
-    background: url('../images/saisons/nouvel-an.jpg') center/cover no-repeat;
-    filter: brightness(1.35) saturate(1.05);
-    z-index: -1; pointer-events: none;
-}
-html.saison-ramadan .hero::before,
-html[data-theme="sombre"].saison-ramadan .hero::before {
-    content: ''; display: block; position: absolute; inset: 0;
-    background: url('../images/saisons/ramadan.jpg') center/cover no-repeat;
-    filter: brightness(1.35) saturate(1.05);
-    z-index: -1; pointer-events: none;
-}
-html.saison-paques .hero::before,
-html[data-theme="sombre"].saison-paques .hero::before {
-    content: ''; display: block; position: absolute; inset: 0;
-    background: url('../images/saisons/paques.jpg') center/cover no-repeat;
-    filter: brightness(1.35) saturate(1.05);
-    z-index: -1; pointer-events: none;
-}
-
-/* ============================================================
    ACCESSOIRES AMÉLIORÉS
    ============================================================ */
 
@@ -605,4 +557,108 @@ html.saison-paques .hero-buttons .btn-primary::before {
 }
 html.saison-paques .hero-buttons .btn-secondary::before {
     background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8'><circle cx='12' cy='12' r='2.5'/><circle cx='12' cy='5' r='2.5'/><circle cx='12' cy='19' r='2.5'/><circle cx='5' cy='12' r='2.5'/><circle cx='19' cy='12' r='2.5'/></svg>");
+}
+
+/* ============================================================
+   RAMADAN : TOUT EN VERT
+   ------------------------------------------------------------
+   Seule la palette de l'édition est utilisée :
+   #053A2B · #F59E0B · #0D9488 · #FEF08A · #FFFFFF (+ #032A1F).
+   Tous les bleus du site sont remplacés.
+   ============================================================ */
+html.saison-ramadan {
+    /* Couleurs de base du site, remplacées par la palette. */
+    --bleu-nuit: #053A2B;
+    --bleu-ocean: #0A4A38;
+    --cyan: #0D9488;
+    --cyan-texte: #0B6B4F;
+    --marque-marine: #032A1F;
+    --marque-bleu: #0D9488;
+    --marque-cyan: #F2D06B;
+    --marque-orange: #F59E0B;
+    --marque-whatsapp: #0D9488;
+    --orange: #F59E0B;
+    --ombre-orange: 0 4px 14px rgba(245, 158, 11, .35);
+
+    /* Fonds de page, en clair comme en sombre. */
+    --fond: #F2FAF6;
+    --degrade-haut: #F2FAF6;
+    --degrade-bas: #E4F2EC;
+    --bordure: #D8E9E1;
+}
+
+html.saison-ramadan[data-theme="sombre"] {
+    --fond: #04241B;
+    --degrade-haut: #031E16;
+    --degrade-bas: #052A20;
+    --surface: #072F24;
+    --bordure: #12463A;
+    --texte: #D7E9E2;
+    --titre: #F2FAF6;
+    --gris-clair: #9EC5B8;
+    --champ: rgba(3, 26, 20, .72);
+}
+
+/* Menu en verre : vert, plus de bleu. */
+html.saison-ramadan .main-nav {
+    background: rgba(255, 255, 255, .62);
+    border-color: rgba(13, 148, 136, .28);
+}
+html.saison-ramadan[data-theme="sombre"] .main-nav,
+html.saison-ramadan body:has(.suivi-hero) .main-nav {
+    background: rgba(5, 58, 43, .78);
+    border-color: rgba(242, 208, 107, .28);
+}
+html.saison-ramadan .main-nav .nav-link:hover,
+html.saison-ramadan body:has(.suivi-hero) .main-nav .nav-link:hover {
+    color: #0B6B4F;
+    background: rgba(13, 148, 136, .12);
+}
+html.saison-ramadan[data-theme="sombre"] .main-nav .nav-link:hover,
+html.saison-ramadan body:has(.suivi-hero) .main-nav .nav-link:hover {
+    color: #F2D06B;
+    background: rgba(13, 148, 136, .18);
+}
+html.saison-ramadan .main-nav .nav-link.active,
+html.saison-ramadan body:has(.suivi-hero) .main-nav .nav-link.active {
+    background: linear-gradient(135deg, #0D9488, #F2D06B);
+    color: #032A1F;
+}
+
+/* Pastilles et fonds translucides autrefois cyan. */
+html.saison-ramadan .badge,
+html.saison-ramadan .badge.glass {
+    background: rgba(13, 148, 136, .16);
+    border-color: rgba(242, 208, 107, .5);
+}
+html.saison-ramadan .pastille,
+html.saison-ramadan .badge-ab-actif {
+    background: #0D9488;
+    color: #032A1F;
+}
+
+/* ============================================================
+   FONDS MOBILES
+   ------------------------------------------------------------
+   Les visuels verticaux (images/saisons/mobile/*.jpg) prennent le
+   relais sur téléphone : en paysage, le cadrage perdait le sujet
+   principal. Au-dessus de 768 px, on garde les visuels 16/9.
+   ============================================================ */
+@media (max-width: 768px) {
+    html.saison-noel .hero,
+    html[data-theme="sombre"].saison-noel .hero {
+        background: #0B1F3A url('../images/saisons/mobile/noel-mobile.jpg') center/cover no-repeat;
+    }
+    html.saison-nouvel-an .hero,
+    html[data-theme="sombre"].saison-nouvel-an .hero {
+        background: #081426 url('../images/saisons/mobile/nouvel-an-mobile.jpg') center/cover no-repeat;
+    }
+    html.saison-ramadan .hero,
+    html[data-theme="sombre"].saison-ramadan .hero {
+        background: #032A1F url('../images/saisons/mobile/ramadan-mobile.jpg') center/cover no-repeat;
+    }
+    html.saison-paques .hero,
+    html[data-theme="sombre"].saison-paques .hero {
+        background: #2B1B45 url('../images/saisons/mobile/paques-mobile.jpg') center/cover no-repeat;
+    }
 }
