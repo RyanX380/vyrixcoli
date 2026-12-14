@@ -80,7 +80,7 @@
             return '<button type="button" class="btn ' +
                 (statut === 'verifie' ? 'btn-primary' : 'btn-secondary') +
                 '" data-verif="' + statut + '" data-id="' + echapper(id) + '" ' +
-                'style="font-size:.85rem; padding:.4rem .8rem;">' + libelle + '</button>';
+                'style="font-size:.85rem; padding:.5rem .9rem; min-height:44px;">' + libelle + '</button>';
         }
 
         async function chargerTransitaires() {
@@ -138,7 +138,7 @@
                         '<p style="white-space:pre-wrap; margin:var(--espace-sm) 0;">' + echapper(m.message) + '</p>' +
                         (m.lu
                             ? '<span style="font-size:.8rem; color:var(--gris-clair);">Lu</span>'
-                            : '<button type="button" class="btn btn-secondary" data-lu="' + echapper(m.id) + '" style="font-size:.85rem; padding:.4rem .8rem;">Marquer comme lu</button>') +
+                            : '<button type="button" class="btn btn-secondary" data-lu="' + echapper(m.id) + '" style="font-size:.85rem; padding:.5rem .9rem; min-height:44px;">Marquer comme lu</button>') +
                     '</div>';
                 }).join('');
             } catch (e) {
@@ -173,7 +173,7 @@
                         '<div><strong>' + echapper(x.nom) + '</strong> · ' + echapper(x.role) +
                             (x.est_admin ? ' · admin' : '') +
                             '<div style="font-size:.85rem; color:var(--gris-clair);">' + echapper(x.email) + '</div></div>' +
-                        '<button type="button" class="btn btn-secondary" data-reset="' + echapper(x.id) + '" data-email="' + echapper(x.email) + '" style="font-size:.85rem; padding:.4rem .8rem;">Réinitialiser le mot de passe</button>' +
+                        '<button type="button" class="btn btn-secondary" data-reset="' + echapper(x.id) + '" data-email="' + echapper(x.email) + '" style="font-size:.85rem; padding:.5rem .9rem; min-height:44px;">Réinitialiser le mot de passe</button>' +
                     '</div>';
                 }).join('');
             } catch (e) {

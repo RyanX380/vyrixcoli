@@ -46,7 +46,7 @@
                         '<td>' + Number(d.colis.valeur || 0).toLocaleString('fr-FR') + ' ' + d.colis.devise + '</td>' +
                         '<td><span class="badge ' + classe + '">' + statut.libelle + '</span></td>' +
                         '<td>' + d.creeLe.slice(0, 10) + '</td>' +
-                        '<td><button type="button" class="btn btn-secondary" style="padding:.4rem .8rem; font-size:.8rem; color:var(--lien); border-color:var(--lien);" data-id="' + d.id + '">Voir</button></td>' +
+                        '<td><button type="button" class="btn btn-secondary" style="padding:.5rem .9rem; font-size:.85rem; min-height:44px; color:var(--lien); border-color:var(--lien);" data-id="' + d.id + '">Voir</button></td>' +
                     '</tr>';
                 });
                 html += '</tbody></table>';

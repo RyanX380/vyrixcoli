@@ -39,7 +39,9 @@
             if (el) el.style.display = oui ? '' : 'none';
         }
         function frDate(s) {
-            const t = Date.parse(String(s) + 'T00:00:00Z');
+            /* La date peut arriver avec une heure (« 2026-12-25T07:15:08 ») :
+               on ne garde que le jour, sinon Date.parse échoue. */
+            const t = Date.parse(String(s || '').slice(0, 10) + 'T00:00:00Z');
             if (isNaN(t)) return '—';
             return new Date(t).toLocaleDateString('fr-FR', {
                 timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric'
@@ -150,23 +152,38 @@
 
         function retardEstime(dateFin) {
             if (!dateFin) return 0;
-            const cible = Date.parse(dateFin + 'T23:59:59Z');
+            const cible = Date.parse(String(dateFin).slice(0, 10) + 'T23:59:59Z');
             if (isNaN(cible)) return 0;
             return Date.now() > cible
                 ? Math.ceil((Date.now() - cible) / 86400000) : 0;
         }
 
-        function demarrerCompte(dateFin, gele) {
+        function demarrerCompte(dateDebut, dateFin, gele) {
             if (intervalId) { clearInterval(intervalId); intervalId = null; }
             const el = document.getElementById('timer-page');
             if (!el) return;
             el.style.color = '';
-            if (gele) { el.textContent = 'Livré'; return; }
+            if (gele) {
+                el.textContent = 'Livré';
+                if (window.Globe && Globe.afficherProgression) Globe.afficherProgression(1);
+                return;
+            }
             if (!dateFin) { el.textContent = '—'; return; }
-            const cible = Date.parse(dateFin + 'T23:59:59Z');
+            const cible = Date.parse(String(dateFin).slice(0, 10) + 'T23:59:59Z');
             if (isNaN(cible)) { el.textContent = '—'; return; }
 
+            /* Le globe suit le chrono : la fraction du trajet déjà
+               parcourue est le temps écoulé entre le début et la fin
+               estimés (dates calculées à la création du dossier). */
+            const depart = dateDebut ? Date.parse(String(dateDebut).slice(0, 10) + 'T00:00:00Z') : NaN;
+            function synchroniserGlobe() {
+                if (!window.Globe || !Globe.afficherProgression) return;
+                if (isNaN(depart) || cible <= depart) return;
+                Globe.afficherProgression((Date.now() - depart) / (cible - depart));
+            }
+
             function tick() {
+                synchroniserGlobe();
                 const reste = cible - Date.now();
                 if (reste <= 0) {
                     const jours = Math.ceil(-reste / 86400000);
@@ -408,10 +425,10 @@
             dessinerTrajet(colis.paysOrigine, pointDest, colis.modeTransport, coord.ville);
 
             if (livre) {
-                demarrerCompte(null, true);
+                demarrerCompte(null, null, true);
                 if (globeOk && pointDest) Globe.afficherArrivee(pointDest, { immediat: true });
             } else {
-                demarrerCompte(d.datePrevueFin, false);
+                demarrerCompte(d.datePrevueDebut, d.datePrevueFin, false);
             }
 
             const zone = document.getElementById('tracking-result-page');
@@ -421,6 +438,14 @@
                     ? ', livraison avant le ' + frDate(d.datePrevueFin) +
                       (retard > 0 ? ', retard estimé de ' + retard + ' jours' : '')
                     : '') + '.');
+        }
+
+        /* Lien direct depuis un dossier (?dossier=…) : afficher tout de
+           suite le trajet estimé (globe + chrono), sans recherche. */
+        const idDossier = new URLSearchParams(location.search).get('dossier');
+        if (idDossier && utilisateur) {
+            const d = Api.dossierParId(idDossier);
+            if (d) afficherDossier(d);
         }
     });
 })();

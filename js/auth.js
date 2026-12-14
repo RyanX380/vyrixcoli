@@ -115,13 +115,17 @@ const Auth = (function () {
         let items = '';
 
         if (!u) {
-            /* VISITEUR */
-            items =
-                '<li><a href="' + VYR.racine() + 'index.html" class="nav-link" data-page="index.html">Accueil</a></li>' +
-                '<li><a href="' + VYR.prefixe() + 'simulateur.html" class="nav-link" data-page="simulateur.html">Simulateur</a></li>' +
-                '<li><a href="' + VYR.prefixe() + 'guide.html" class="nav-link" data-page="guide.html">Guide</a></li>' +
-                '<li><a href="' + VYR.prefixe() + 'suivi.html" class="nav-link" data-page="suivi.html">Suivre un colis</a></li>' +
-                '<li><a href="' + VYR.prefixe() + 'connexion.html" class="nav-link btn-account" data-page="connexion.html">Connexion / Inscription</a></li>';
+            /* VISITEUR : le menu se réduit à l'essentiel.
+               - sur l'accueil : un bouton vers la connexion ;
+               - sur la connexion : un bouton vers l'accueil ;
+               - ailleurs (pages légales, contact) : les deux. */
+            const page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+            const accueil = '<li><a href="' + VYR.accueil() + '" class="nav-link" data-page="index.html">Accueil</a></li>';
+            const connexion = '<li><a href="' + VYR.prefixe() + 'connexion.html" class="nav-link btn-account" data-page="connexion.html">Connexion / Inscription</a></li>';
+            if (page === 'index.html' || page === '') items = connexion;
+            else if (page === 'connexion.html') items = accueil;
+            else items = accueil + connexion;
+            nav.classList.add('nav-visiteur');
         } else if (u.role === ROLE_CLIENT) {
             /* CLIENT */
             items =
@@ -300,10 +304,34 @@ const Auth = (function () {
         });
     }
 
+    /* ---------- Nettoyage des pages publiques ----------
+       Un visiteur ne doit voir aucun lien vers les pages réservées
+       aux comptes connectés. Sur l'accueil : boutons du hero et
+       section de suivi. Partout : colonne « Navigation » du pied de
+       page (les liens légaux et le contact restent). */
+    function nettoyerPourVisiteur() {
+        if (utilisateurCourant()) return;
+        const page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+
+        if (page === 'index.html' || page === '') {
+            const heroBoutons = document.querySelector('.hero-buttons');
+            if (heroBoutons) heroBoutons.remove();
+            document.querySelectorAll('.colis-tracking').forEach(function (section) {
+                section.remove();
+            });
+        }
+
+        document.querySelectorAll('.footer-nav').forEach(function (bloc) {
+            const titre = bloc.querySelector('h3');
+            if (titre && /navigation/i.test(titre.textContent)) bloc.remove();
+        });
+    }
+
     /* ---------- Init sur chaque page ---------- */
     function init() {
         injecterBandeauDemo();
         construireMenu();
+        nettoyerPourVisiteur();
         construirePanneauNotifications();
         mettreAJourPastilles();
     }

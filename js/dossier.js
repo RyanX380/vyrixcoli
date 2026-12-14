@@ -129,6 +129,9 @@
         // Actions
         let actions = '';
         if (isClient && t) actions += '<a href="' + VYR.prefixe() + 'messagerie.html?dossier=' + d.id + '" class="btn btn-primary">Écrire au transitaire</a>';
+        /* Une fois le transitaire accepté, le trajet estimé (globe calé
+           sur le chrono) est accessible directement. */
+        if (isClient && t && d.datePrevueFin) actions += '<a href="' + VYR.prefixe() + 'suivi.html?dossier=' + d.id + '" class="btn btn-secondary">Voir le trajet estimé</a>';
         if (isClient && !t && d.statut === 'envoye' && !d.demandeActiveId) actions += '<a href="' + VYR.prefixe() + 'transitaires-disponibles.html?dossier=' + d.id + '" class="btn btn-primary">Choisir un transitaire</a>';
         if (isClient && d.demandeActiveId) actions += '<a href="' + VYR.prefixe() + 'suivi-demande.html?id=' + d.id + '" class="btn btn-primary">Voir la demande</a>';
         if (!isClient && d._expurge) actions += '<div class="alerte alerte-warning"><span>Acceptez la demande pour accéder au dossier complet.</span></div>';

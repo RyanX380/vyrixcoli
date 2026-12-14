@@ -173,6 +173,38 @@ app.use((req, res, next) => {
     next();
 });
 
+/* ------------------------------------------------------------
+   Pages réservées aux comptes connectés
+   ------------------------------------------------------------
+   Seules l'accueil, la connexion/inscription, la réinitialisation
+   du mot de passe et les pages légales restent publiques. Tout le
+   reste renvoie vers la connexion : un visiteur sans compte ne peut
+   pas ouvrir la plateforme.
+   ------------------------------------------------------------ */
+const PAGES_PUBLIQUES = new Set([
+    '/', '/index.html',
+    '/pages/connexion.html',
+    '/pages/reinitialiser.html',
+    '/pages/acces-refuse.html',
+    '/pages/mentions-legales.html',
+    '/pages/confidentialite.html',
+    /* Contact et À propos restent ouverts : ce sont les liens gardés
+       dans le pied de page de l'accueil. */
+    '/pages/contact.html',
+    '/pages/a-propos.html'
+]);
+
+app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const chemin = req.path.toLowerCase();
+    /* Seules les pages HTML sont concernées : le CSS, le JS et les
+       images de la page de connexion doivent rester accessibles. */
+    if (chemin !== '/' && !/\.html?$/.test(chemin)) return next();
+    if (PAGES_PUBLIQUES.has(chemin)) return next();
+    if (sessions.lireSession(req)) return next();
+    return res.redirect(302, '/pages/connexion.html');
+});
+
 /* Les pages HTML sont lues puis réécrites avec l'utilisateur
    connecté : c'est ce qui permet au front de savoir immédiatement
    s'il y a quelqu'un sur le compte, sans requête supplémentaire. */

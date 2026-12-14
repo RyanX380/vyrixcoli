@@ -48,10 +48,13 @@ const Routage = (function () {
         const u = Auth.utilisateurCourant();
         const page = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
 
-        // Page publique : rien à faire
+        // Page publique : rien à faire. Le reste exige un compte
+        // connecté (le serveur applique la même règle avant d'envoyer
+        // la page).
         const publique = [
-            'index.html', 'guide.html', 'simulateur.html', 'suivi.html',
-            'connexion.html', 'confidentialite.html', 'acces-refuse.html'
+            'index.html', 'connexion.html', 'reinitialiser.html',
+            'confidentialite.html', 'mentions-legales.html', 'acces-refuse.html',
+            'contact.html', 'a-propos.html'
         ];
         if (publique.includes(page)) return true;
 

@@ -18,7 +18,7 @@ console.log('=== 1. Racine : un seul fichier, index.html ===');
        livrable de démo. netlify.toml est généré à partir de l'exemple. */
     const AUTORISES = [
         'desktop.ini', 'dossier-circuit.ico', 'README.md', '.gitignore',
-        'netlify.toml.example', 'netlify.toml'
+        'netlify.toml.example', 'netlify.toml', 'package.json'
     ];
 
     const fichiers = fs.readdirSync(R).filter(f => !fs.statSync(R + f).isDirectory());
@@ -249,8 +249,15 @@ console.log('\n=== 10. Tout se charge-t-il VRAIMENT sur le serveur ? ===');
         tenter();
     });
 
+    /* Les pages de la plateforme exigent une session : cette variable
+       reçoit le cookie du compte de test créé plus bas. */
+    let cookie = '';
+
     const get = (chemin) => new Promise(resolve => {
-        const req = http.get({ host: '127.0.0.1', port: port, path: chemin }, r => {
+        const req = http.get({
+            host: '127.0.0.1', port: port, path: chemin,
+            headers: cookie ? { Cookie: cookie } : {}
+        }, r => {
             r.resume(); resolve(r.statusCode);
         });
         req.on('error', () => resolve(0));
@@ -259,6 +266,25 @@ console.log('\n=== 10. Tout se charge-t-il VRAIMENT sur le serveur ? ===');
     (async () => {
         const pret = await attendre(40);
         if (!pret) { bad('le serveur de test n\'a pas demarre'); proc.kill(); return cloturer(); }
+
+        /* Depuis le verrouillage des pages, un visiteur sans session est
+           renvoyé vers la connexion. On crée donc un compte de test pour
+           vérifier les pages telles qu'un utilisateur connecté les voit. */
+        {
+            const r = await fetch('http://127.0.0.1:' + port + '/api/inscription', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    role: 'client', nom: 'Vérification',
+                    email: 'verif-' + Date.now() + '@test.local',
+                    motDePasse: 'verif1234'
+                })
+            });
+            const c = (r.headers.getSetCookie ? r.headers.getSetCookie() : [])
+                .find(x => x.startsWith('vy_session='));
+            if (c) cookie = c.split(';')[0];
+            else bad('impossible de créer la session de test');
+        }
 
         let pagesTestees = 0, requetes = 0, casses = 0;
         for (const rel of ['index.html'].concat(
@@ -272,7 +298,10 @@ console.log('\n=== 10. Tout se charge-t-il VRAIMENT sur le serveur ? ===');
             /* On relit le HTML tel que le navigateur le recevra, puis
                on demande chaque ressource. */
             const html = await new Promise(resolve => {
-                http.get({ host: '127.0.0.1', port: port, path: chemin }, r => {
+                http.get({
+                    host: '127.0.0.1', port: port, path: chemin,
+                    headers: cookie ? { Cookie: cookie } : {}
+                }, r => {
                     let t = ''; r.setEncoding('utf8');
                     r.on('data', c => t += c);
                     r.on('end', () => resolve(t));

@@ -73,6 +73,10 @@ window.Globe = (function () {
     let trace = 0;
     let traceActif = false;
     let retraction = -1;
+    /* true quand le tracé est piloté par le chrono d'un dossier :
+       on affiche alors le trajet complet en fond et une tête de
+       progression, plutôt qu'une ligne qui s'arrête dans le vide. */
+    let progression = false;
 
     let origine = null;
     let destination = null;
@@ -348,6 +352,7 @@ window.Globe = (function () {
         retraction = -1;
         trace = reducedMotion ? 1 : 0;
         traceActif = !reducedMotion;
+        progression = false;
         colisAffiche = true;
         recentrerSurTrajet();
     }
@@ -371,6 +376,7 @@ window.Globe = (function () {
         origine = null; destination = null;
         arrivee = false;
         trace = 0; traceActif = false; retraction = -1;
+        progression = false;
         colisAffiche = false;
         animCentrage = null;
         zoomCible = 1;
@@ -386,6 +392,18 @@ window.Globe = (function () {
             zoomCible = 1;
             lancerCentrage(-cfg().INCLINAISON, lambda, 1);
         }
+    }
+
+    /* Cale le tracé du trajet sur une fraction (0..1). Sert à faire
+       suivre au globe le décompte du chrono d'un dossier :
+       0 = départ, 1 = arrivée estimée. */
+    function afficherProgression(fraction) {
+        if (!geoTrajet) return;
+        trace = Math.max(0, Math.min(1, Number(fraction) || 0));
+        traceActif = false;
+        retraction = -1;
+        progression = true;
+        redessiner();
     }
 
     function pause() { enPause = true; }
@@ -663,6 +681,21 @@ window.Globe = (function () {
         else if (trace < 1) n = Math.max(2, Math.floor(n * trace));
         if (n < 2) return;
 
+        /* Progression pilotée par le chrono : on garde le trajet
+           complet visible en fond, sinon la ligne s'arrête dans le
+           vide et on ne comprend pas où va le colis. */
+        if (progression && !arrivee) {
+            ctx.save();
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = rgba(g.COULEUR_TRAJET, 0.16);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            chemin(geoTrajet);
+            ctx.stroke();
+            ctx.restore();
+        }
+
         // Un objet distinct à chaque image : d3 rééchantillonne et
         // découpe le tronçon visible sur l'horizon tout seul.
         const partiel = { type: 'LineString', coordinates: geoTrajet.coordinates.slice(0, n) };
@@ -692,8 +725,15 @@ window.Globe = (function () {
         enregistrer('trajet', partiel);
         ctx.restore();
 
+        /* Tête de progression : position estimée du colis le long du
+           trajet, au bout de la partie déjà parcourue. */
+        if (progression && !arrivee) {
+            const tete = geoTrajet.coordinates[Math.min(n, geoTrajet.coordinates.length) - 1];
+            marquer(g, tete[0], tete[1], g.COULEUR_TRAJET, 4);
+        }
+
         // Point d'origine : visible seulement tant que le colis roule
-        if (g.AFFICHER_POINT_ORIGINE && origine && !arrivee) {
+        if (g.AFFICHER_POINT_ORIGINE && origine && !arrivee && !progression) {
             marquer(g, origine.lon, origine.lat, g.COULEUR_ORIGINE, 3);
         }
 
@@ -916,6 +956,7 @@ window.Globe = (function () {
         afficherArrivee: afficherArrivee,
         reinitialiser: reinitialiser,
         recentrer: recentrer,
+        afficherProgression: afficherProgression,
         pause: pause,
         reprendre: reprendre,
         setHauteur: setHauteur,

@@ -288,6 +288,12 @@ section {
     border: none;
     cursor: pointer;
     padding: .5rem;
+    /* Cible tactile d'au moins 44 px : en dessous, on rate le bouton
+       au doigt sur un téléphone. */
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
 }
 
 .burger span {
@@ -338,6 +344,11 @@ section {
     /* Le titre reste à gauche au lieu de traverser toute la page. */
     text-align: left;
     padding: var(--espace-xl) var(--espace-md);
+    /* Dans le hero (display:flex), un conteneur sans largeur explicite
+       se réduit à son contenu et reste centré : le titre paraissait
+       décalé de 200 px vers la droite. Il prend donc toute la largeur,
+       comme les autres sections. */
+    width: 100%;
 }
 
 .hero h1 {
@@ -1312,6 +1323,7 @@ a:hover {
 
 .onglet {
     padding: var(--espace-sm) var(--espace-lg);
+    min-height: 44px;
     background: none;
     border: none;
     font-family: 'Sora', system-ui, sans-serif;
@@ -2525,7 +2537,8 @@ body:has(.suivi-hero) .main-nav .logo-accent { color: var(--marque-cyan); }
     font-family: 'Inter', system-ui, sans-serif;
     font-size: .8rem;
     font-weight: 600;
-    padding: .45rem .9rem;
+    padding: .55rem 1rem;
+    min-height: 44px;
     border-radius: var(--rayon-full);
     cursor: pointer;
     backdrop-filter: blur(8px);
@@ -2608,7 +2621,7 @@ body:has(.suivi-hero) .main-nav .logo-accent { color: var(--marque-cyan); }
     padding: .3rem var(--espace-sm);
     background: linear-gradient(135deg, var(--bleu-ocean), var(--cyan));
     color: var(--blanc);
-    font-size: .72rem;
+    font-size: .78rem;
     line-height: 1.35;
     font-weight: 600;
     text-align: center;
@@ -2621,7 +2634,7 @@ body:has(.suivi-hero) .main-nav .logo-accent { color: var(--marque-cyan); }
 .bandeau-demo-detail {
     font-weight: 400;
     opacity: .85;
-    font-size: .68rem;
+    font-size: .72rem;
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -2632,7 +2645,7 @@ body:has(.suivi-hero) .main-nav .logo-accent { color: var(--marque-cyan); }
    menu hors de l'écran. On ne garde que l'essentiel. */
 @media (max-width: 700px) {
     .bandeau-demo {
-        font-size: .68rem;
+        font-size: .74rem;
         padding: .22rem .5rem;
     }
     .bandeau-demo-detail {
@@ -3181,7 +3194,7 @@ body { padding-top: var(--hauteur-bandeau, 0px); }
 
 .messagerie-conv-nom { font-weight: 600; color: var(--titre); font-size: .9rem; }
 
-.messagerie-conv-numero { font-size: .7rem; color: var(--gris-clair); }
+.messagerie-conv-numero { font-size: .75rem; color: var(--gris-clair); }
 
 .messagerie-conv-msg {
     font-size: .8rem;
@@ -3340,7 +3353,7 @@ body { padding-top: var(--hauteur-bandeau, 0px); }
 
 .notification-texte { font-size: .9rem; color: var(--texte); }
 
-.notification-meta { font-size: .7rem; color: var(--gris-clair); text-transform: capitalize; }
+.notification-meta { font-size: .75rem; color: var(--gris-clair); text-transform: capitalize; }
 
 .notification-point {
     width: 10px;
@@ -3723,8 +3736,9 @@ html[data-theme="sombre"] .btn-coeur.favori {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    /* Même cible tactile de 44 px que le burger. */
+    width: 44px;
+    height: 44px;
     padding: 0;
     background: transparent;
     border: 1px solid var(--bordure);
@@ -3847,4 +3861,25 @@ html[data-theme="sombre"] .burger span {
 html[data-theme="sombre"] .burger:hover span,
 html[data-theme="sombre"] .burger:focus-visible span {
     background: #7DD3FC;
+}
+
+/* ---------- Menu visiteur ----------
+   Avant connexion, le menu ne contient qu'un ou deux liens : le
+   burger n'a plus d'utilité et les liens tiennent en ligne même sur
+   un téléphone. */
+@media (max-width: 1024px) {
+    .main-nav.nav-visiteur .burger { display: none; }
+    .main-nav.nav-visiteur .nav-links {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        flex-basis: auto;
+        width: auto;
+        order: 2;
+        gap: var(--espace-sm);
+    }
+    .main-nav.nav-visiteur .nav-links .nav-link {
+        padding: .45rem .7rem;
+        font-size: .85rem;
+    }
 }

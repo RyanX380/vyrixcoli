@@ -47,7 +47,8 @@ function client(base) {
     return {
         get: (c) => faire('GET', c),
         post: (c, b) => faire('POST', c, b),
-        put: (c, b) => faire('PUT', c, b)
+        put: (c, b) => faire('PUT', c, b),
+        cookie: () => cookie
     };
 }
 
@@ -170,6 +171,27 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
     verifier('VYR_ADMIN_EMAIL donne le droit admin à la connexion',
         moi.status === 200 && moi.body.utilisateur.estAdmin === true,
         JSON.stringify(moi.body));
+
+    console.log('\n=== 6. ACCÈS AUX PAGES ===\n');
+
+    /* Sans session : seules l'accueil, la connexion et les pages
+       légales sont servies ; le reste renvoie vers la connexion. */
+    const accueilPage = await fetch(base + '/index.html', { redirect: 'manual' });
+    verifier('accueil public', accueilPage.status === 200, 'statut ' + accueilPage.status);
+
+    const connexionPage = await fetch(base + '/pages/connexion.html', { redirect: 'manual' });
+    verifier('connexion publique', connexionPage.status === 200, 'statut ' + connexionPage.status);
+
+    const guideAnonyme = await fetch(base + '/pages/guide.html', { redirect: 'manual' });
+    verifier('plateforme refusée sans session', guideAnonyme.status === 302 &&
+        /connexion\.html/.test(guideAnonyme.headers.get('location') || ''),
+        'statut ' + guideAnonyme.status + ' -> ' + guideAnonyme.headers.get('location'));
+
+    const guideConnecte = await fetch(base + '/pages/guide.html', {
+        headers: { Cookie: session2.cookie() }, redirect: 'manual'
+    });
+    verifier('page accessible avec une session', guideConnecte.status === 200,
+        'statut ' + guideConnecte.status);
 
     console.log('\n=== BILAN ===\n  ' + reussis + ' reussis, ' + echecs + ' echec(s)');
     serveur.close();
