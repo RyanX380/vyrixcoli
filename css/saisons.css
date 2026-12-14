@@ -1,0 +1,608 @@
+/* ============================================================
+   VyRixcoli - saisons.css
+   Décorations saisonnières, compagnon de js/saisons.js.
+
+   ⚠️ NON CHARGÉ par les pages pour l'instant. Pour l'activer :
+       <link rel="stylesheet" href="../css/saisons.css">
+   puis js/saisons.js (voir l'en-tête de ce fichier).
+
+   Le décor est purement visuel : aria-hidden, aucun clic capté.
+   ============================================================ */
+
+/* Couleur d'accent de chaque période, disponible pour la suite. */
+html.saison-noel      { --saison-accent: #E63946; }
+html.saison-nouvel-an { --saison-accent: #D4AF37; }
+html.saison-ramadan   { --saison-accent: #F2D06B; }
+html.saison-paques    { --saison-accent: #B48CD9; }
+
+#saisons-decor {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    /* Au-dessus du contenu pour que la neige retombe devant la page,
+       comme un vrai décor ; le bandeau et les menus restent lisibles
+       car rien ne capte les clics. */
+    z-index: 2005;
+}
+
+#saisons-decor canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+}
+
+/* ---------- Guirlande de fin d'année (en bas de l'écran) ---------- */
+.saison-guirlande {
+    position: absolute;
+    left: 0;
+    right: 0;
+    /* En haut, sous le bandeau, comme sur la maquette. */
+    top: var(--hauteur-bandeau, 0px);
+    height: 16px;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+}
+
+.saison-guirlande span {
+    --ampoule: #E63946;
+    width: 8px;
+    height: 12px;
+    border-radius: 0 0 50% 50%;
+    background: radial-gradient(circle at 50% 30%, #FFF6B0 0%, var(--ampoule) 55%, #5A3200 100%);
+    box-shadow: 0 0 8px 2px rgba(255, 230, 120, .5);
+    animation: saison-scintille 2.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -0.18s);
+}
+
+.saison-nouvel-an .saison-guirlande span { --ampoule: #D4AF37; }
+
+@keyframes saison-scintille {
+    0%, 100% { opacity: .5; transform: scale(.9); }
+    50%      { opacity: 1;  transform: scale(1); }
+}
+
+/* ---------- Ramadan : lune et lanterne ---------- */
+.saison-lune {
+    position: absolute;
+    top: 84px;
+    right: 26px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    box-shadow: 13px 7px 0 0 #F2D06B;
+    opacity: .85;
+    transform: rotate(-16deg);
+}
+
+.saison-lanterne {
+    position: absolute;
+    left: 22px;
+    bottom: 22px;
+    width: 26px;
+    height: 38px;
+    border-radius: 6px 6px 10px 10px;
+    background: linear-gradient(180deg, #C98A2B, #F2D06B 45%, #C98A2B);
+    box-shadow: 0 0 14px 4px rgba(242, 208, 107, .45);
+    transform-origin: top center;
+    animation: saison-balance 4s ease-in-out infinite;
+}
+
+.saison-lanterne::before {
+    content: '';
+    position: absolute;
+    top: -7px;
+    left: 50%;
+    width: 2px;
+    height: 7px;
+    margin-left: -1px;
+    background: #C98A2B;
+}
+
+@keyframes saison-balance {
+    0%, 100% { transform: rotate(-4deg); }
+    50%      { transform: rotate(4deg); }
+}
+
+/* ---------- Pâques : petits œufs ---------- */
+.saison-oeufs {
+    position: absolute;
+    right: 22px;
+    bottom: 22px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+
+.saison-oeufs span {
+    width: 14px;
+    height: 20px;
+    border-radius: 50% 50% 45% 45%;
+    background: linear-gradient(180deg, #F9C6D3, #D7C3F1);
+    animation: saison-flotte 3.4s ease-in-out infinite;
+}
+
+.saison-oeufs span:nth-child(2) {
+    height: 16px;
+    background: linear-gradient(180deg, #C8E6C9, #B7E3E8);
+    animation-delay: -1.1s;
+}
+
+.saison-oeufs span:nth-child(3) {
+    height: 22px;
+    background: linear-gradient(180deg, #FDE2A7, #F9C6D3);
+    animation-delay: -2.2s;
+}
+
+@keyframes saison-flotte {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+}
+
+/* ---------- Respect de l'utilisateur ---------- */
+@media (prefers-reduced-motion: reduce) {
+    #saisons-decor canvas { display: none; }
+    .saison-guirlande span,
+    .saison-lanterne,
+    .saison-oeufs span { animation: none; }
+}
+
+@media print {
+    #saisons-decor { display: none; }
+}
+
+/* ============================================================
+   THÈMES COMPLETS PAR SAISON
+   ------------------------------------------------------------
+   Chaque saison remplace les couleurs du site par sa palette.
+   Tout passe par des variables : aucun composant n'a besoin de
+   connaître la saison, et le thème reste uniforme sur toutes les
+   pages (clair comme sombre).
+   ============================================================ */
+
+/* ---------- 1. Palettes ---------- */
+
+/* Noël : #091833 · #891C1C · #D97706 · #0D9488 · #FFFFFF */
+html.saison-noel {
+    --s-accent: #B45309;          /* texte lisible sur fond clair */
+    --s-accent-fort: #891C1C;
+    --s-accent-clair: #F0B45A;
+    --s-hero-1: #091833;
+    --s-hero-2: #1B3057;
+    --s-voile: rgba(9, 24, 51, .86);
+    --s-voile-bas: rgba(9, 24, 51, .52);
+    --s-footer-1: #091833;
+    --s-footer-2: #12224A;
+    --s-bouton-1: #891C1C;
+    --s-bouton-2: #B42318;
+    --s-bouton-texte: #FFFFFF;
+    --s-ombre: rgba(137, 28, 28, .35);
+}
+html[data-theme="sombre"].saison-noel {
+    --s-accent: #F0B45A;
+    --s-accent-clair: #FFE9A8;
+}
+
+/* Nouvel An : #081426 · #D4AF37 · #F97316 · #0EA5E9 · #FFFFFF */
+html.saison-nouvel-an {
+    --s-accent: #9A7B1F;
+    --s-accent-fort: #D4AF37;
+    --s-accent-clair: #F0CE6A;
+    --s-hero-1: #081426;
+    --s-hero-2: #17335A;
+    --s-voile: rgba(8, 20, 38, .86);
+    --s-voile-bas: rgba(8, 20, 38, .5);
+    --s-footer-1: #081426;
+    --s-footer-2: #102544;
+    --s-bouton-1: #D4AF37;
+    --s-bouton-2: #F0CE6A;
+    --s-bouton-texte: #081426;
+    --s-ombre: rgba(212, 175, 55, .35);
+}
+html[data-theme="sombre"].saison-nouvel-an {
+    --s-accent: #D4AF37;
+    --s-accent-clair: #F7E7A8;
+}
+
+/* Ramadan & Aïd : #053A2B · #F59E0B · #0D9488 · #FEF08A · #FFFFFF */
+html.saison-ramadan {
+    --s-accent: #0B6B4F;
+    --s-accent-fort: #0D9488;
+    --s-accent-clair: #F2D06B;
+    --s-hero-1: #053A2B;
+    --s-hero-2: #0A4A38;
+    --s-voile: rgba(5, 58, 43, .87);
+    --s-voile-bas: rgba(5, 58, 43, .55);
+    --s-footer-1: #053A2B;
+    --s-footer-2: #07352A;
+    --s-bouton-1: #D97706;
+    --s-bouton-2: #F59E0B;
+    --s-bouton-texte: #032A1F;
+    --s-ombre: rgba(217, 119, 6, .35);
+}
+html[data-theme="sombre"].saison-ramadan {
+    --s-accent: #F2D06B;
+    --s-accent-clair: #FEF08A;
+}
+
+/* Pâques : #7C4DBE · #E0457B · #2A9D8F · #F7C948 · #FFFFFF */
+html.saison-paques {
+    --s-accent: #7C4DBE;
+    --s-accent-fort: #E0457B;
+    --s-accent-clair: #C9A8F0;
+    --s-hero-1: #2B1B45;
+    --s-hero-2: #4B2A66;
+    --s-voile: rgba(43, 27, 69, .86);
+    --s-voile-bas: rgba(43, 27, 69, .5);
+    --s-footer-1: #2B1B45;
+    --s-footer-2: #3A2456;
+    --s-bouton-1: #7C4DBE;
+    --s-bouton-2: #A276D8;
+    --s-bouton-texte: #FFFFFF;
+    --s-ombre: rgba(124, 77, 190, .35);
+}
+html[data-theme="sombre"].saison-paques {
+    --s-accent: #C9A8F0;
+    --s-accent-clair: #E8D6FA;
+}
+
+/* ---------- 2. Rôles du site repris par la saison ---------- */
+html.saison-noel,
+html.saison-nouvel-an,
+html.saison-ramadan,
+html.saison-paques {
+    --lien: var(--s-accent);
+    --marque-bleu: var(--s-accent);
+    --accent-texte: var(--s-accent);
+    --saison-accent: var(--s-accent);
+}
+
+/* ---------- 3. En-têtes et héros ----------
+   Les visuels saisonniers fournis (images/saisons/*.jpg) remplacent
+   les photos habituelles. Un voile sombre léger garde le texte blanc
+   lisible sans écraser l'illustration. */
+html.saison-noel .hero {
+    background:
+        linear-gradient(180deg, rgba(9, 24, 51, .28) 0%, rgba(9, 24, 51, .05) 100%),
+        url('../images/saisons/noel.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html.saison-nouvel-an .hero {
+    background:
+        linear-gradient(180deg, rgba(8, 20, 38, .28) 0%, rgba(8, 20, 38, .05) 100%),
+        url('../images/saisons/nouvel-an.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html.saison-ramadan .hero {
+    background:
+        linear-gradient(180deg, rgba(5, 58, 43, .28) 0%, rgba(5, 58, 43, .05) 100%),
+        url('../images/saisons/ramadan.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html.saison-paques .hero {
+    background:
+        linear-gradient(180deg, rgba(43, 27, 69, .28) 0%, rgba(43, 27, 69, .05) 100%),
+        url('../images/saisons/paques.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+
+/* En mode sombre, on renforce légèrement le voile pour rester lisible. */
+html[data-theme="sombre"].saison-noel .hero {
+    background:
+        linear-gradient(90deg, rgba(6, 18, 40, .35) 0%, rgba(6, 18, 40, .12) 45%, rgba(6, 18, 40, .02) 72%),
+        url('../images/saisons/noel.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html[data-theme="sombre"].saison-nouvel-an .hero {
+    background:
+        linear-gradient(90deg, rgba(6, 18, 40, .35) 0%, rgba(6, 18, 40, .12) 45%, rgba(6, 18, 40, .02) 72%),
+        url('../images/saisons/nouvel-an.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html[data-theme="sombre"].saison-ramadan .hero {
+    background:
+        linear-gradient(90deg, rgba(3, 28, 21, .35) 0%, rgba(3, 28, 21, .12) 45%, rgba(3, 28, 21, .02) 72%),
+        url('../images/saisons/ramadan.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html[data-theme="sombre"].saison-paques .hero {
+    background:
+        linear-gradient(90deg, rgba(24, 15, 38, .35) 0%, rgba(24, 15, 38, .12) 45%, rgba(24, 15, 38, .02) 72%),
+        url('../images/saisons/paques.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+
+html.saison-noel .page-header,
+html.saison-nouvel-an .page-header,
+html.saison-ramadan .page-header,
+html.saison-paques .page-header {
+    background-image:
+        linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
+        url('../images/saisons/noel.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html.saison-nouvel-an .page-header {
+    background-image:
+        linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
+        url('../images/saisons/nouvel-an.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html.saison-ramadan .page-header {
+    background-image:
+        linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
+        url('../images/saisons/ramadan.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+html.saison-paques .page-header {
+    background-image:
+        linear-gradient(180deg, var(--s-voile) 0%, var(--s-voile-bas) 100%),
+        url('../images/saisons/paques.jpg') center/cover no-repeat,
+        linear-gradient(135deg, var(--s-hero-1), var(--s-hero-2));
+}
+
+html.saison-noel .suivi-hero,
+html.saison-nouvel-an .suivi-hero,
+html.saison-ramadan .suivi-hero,
+html.saison-paques .suivi-hero {
+    background:
+        radial-gradient(ellipse 80% 60% at 70% 20%, rgba(255, 255, 255, .10), transparent 70%),
+        linear-gradient(180deg, var(--s-hero-1) 0%, var(--s-hero-2) 100%);
+}
+
+/* ---------- 4. Boutons ---------- */
+html.saison-noel .btn-primary,
+html.saison-nouvel-an .btn-primary,
+html.saison-ramadan .btn-primary,
+html.saison-paques .btn-primary {
+    background: linear-gradient(135deg, var(--s-bouton-1), var(--s-bouton-2));
+    color: var(--s-bouton-texte);
+    box-shadow: 0 4px 14px var(--s-ombre);
+}
+
+html.saison-noel .btn-primary:hover,
+html.saison-nouvel-an .btn-primary:hover,
+html.saison-ramadan .btn-primary:hover,
+html.saison-paques .btn-primary:hover {
+    box-shadow: 0 6px 20px var(--s-ombre);
+}
+
+html.saison-noel .btn-secondary:hover,
+html.saison-nouvel-an .btn-secondary:hover,
+html.saison-ramadan .btn-secondary:hover,
+html.saison-paques .btn-secondary:hover {
+    border-color: var(--s-accent-clair);
+    color: var(--s-accent-clair);
+    background: rgba(255, 255, 255, .08);
+}
+
+/* ---------- 5. Mot accentué du titre d'accueil ---------- */
+html.saison-noel .hero-accent {
+    background: linear-gradient(120deg, #F0B45A 0%, #FFE9A8 55%, #FFFFFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+html.saison-nouvel-an .hero-accent {
+    background: linear-gradient(120deg, #D4AF37 0%, #F7E7A8 55%, #FFFFFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+html.saison-ramadan .hero-accent {
+    background: linear-gradient(120deg, #F2D06B 0%, #FEF08A 55%, #FFFFFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+html.saison-paques .hero-accent {
+    background: linear-gradient(120deg, #C9A8F0 0%, #F9C6D3 55%, #FFFFFF 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ---------- 6. Navigation, pastilles, pied de page ---------- */
+html.saison-noel .main-nav,
+html.saison-nouvel-an .main-nav,
+html.saison-ramadan .main-nav,
+html.saison-paques .main-nav {
+    border-color: color-mix(in srgb, var(--s-accent) 30%, transparent);
+}
+
+html.saison-noel .badge.glass,
+html.saison-nouvel-an .badge.glass,
+html.saison-ramadan .badge.glass,
+html.saison-paques .badge.glass {
+    border-color: color-mix(in srgb, var(--s-accent-clair) 55%, transparent);
+}
+
+html.saison-noel .main-footer,
+html.saison-nouvel-an .main-footer,
+html.saison-ramadan .main-footer,
+html.saison-paques .main-footer {
+    background: linear-gradient(135deg, var(--s-footer-1), var(--s-footer-2));
+}
+
+/* Bouton de connexion dans la barre : plein, aux couleurs de la
+   fête, comme le « Se connecter » des maquettes. */
+html.saison-noel .main-nav .btn-account,
+html.saison-nouvel-an .main-nav .btn-account,
+html.saison-ramadan .main-nav .btn-account,
+html.saison-paques .main-nav .btn-account {
+    background: linear-gradient(135deg, var(--s-bouton-1), var(--s-bouton-2));
+    color: var(--s-bouton-texte);
+    border-color: transparent;
+    border-radius: var(--rayon-full);
+    padding: .5rem 1rem;
+    font-weight: 600;
+    box-shadow: 0 3px 10px var(--s-ombre);
+}
+
+html.saison-noel .bandeau-demo,
+html.saison-nouvel-an .bandeau-demo,
+html.saison-ramadan .bandeau-demo,
+html.saison-paques .bandeau-demo {
+    background: linear-gradient(135deg, var(--s-hero-1), var(--s-accent-fort));
+}
+
+/* Le mode sombre superposait une seconde image (hero-sombre.jpg) sur
+   le héros via ::before : elle recouvrait le visuel saisonnier.
+   On la retire dès qu'une saison est active. */
+html[data-theme="sombre"].saison-noel .hero::before,
+html[data-theme="sombre"].saison-nouvel-an .hero::before,
+html[data-theme="sombre"].saison-ramadan .hero::before,
+html[data-theme="sombre"].saison-paques .hero::before {
+    display: none;
+}
+
+/* ============================================================
+   FOND SEUL
+   ------------------------------------------------------------
+   Plus aucun voile coloré par-dessus les illustrations : on ne
+   garde que l'image (la couleur de secours ne s'affiche que si
+   l'image ne charge pas). L'ombre portée garde le texte lisible.
+   ============================================================ */
+html.saison-noel .hero,
+html[data-theme="sombre"].saison-noel .hero {
+    background: #0B1F3A url('../images/saisons/noel.jpg') center/cover no-repeat;
+}
+html.saison-nouvel-an .hero,
+html[data-theme="sombre"].saison-nouvel-an .hero {
+    background: #081426 url('../images/saisons/nouvel-an.jpg') center/cover no-repeat;
+}
+html.saison-ramadan .hero,
+html[data-theme="sombre"].saison-ramadan .hero {
+    background: #032A1F url('../images/saisons/ramadan.jpg') center/cover no-repeat;
+}
+html.saison-paques .hero,
+html[data-theme="sombre"].saison-paques .hero {
+    background: #2B1B45 url('../images/saisons/paques.jpg') center/cover no-repeat;
+}
+
+html.saison-noel .hero h1,   html.saison-noel .hero p,
+html.saison-nouvel-an .hero h1, html.saison-nouvel-an .hero p,
+html.saison-ramadan .hero h1,   html.saison-ramadan .hero p,
+html.saison-paques .hero h1,    html.saison-paques .hero p {
+    text-shadow: 0 2px 14px rgba(0, 0, 0, .65), 0 1px 3px rgba(0, 0, 0, .5);
+}
+
+/* ============================================================
+   ILLUSTRATION ÉCLAIRCIE
+   ------------------------------------------------------------
+   La partie gauche des visuels est peinte très sombre (nuit, mer).
+   L'image passe sur un calque dédié, que l'on peut éclaircir sans
+   toucher au texte ni aux boutons qui restent au-dessus.
+   ============================================================ */
+html.saison-noel .hero,
+html[data-theme="sombre"].saison-noel .hero,
+html.saison-nouvel-an .hero,
+html[data-theme="sombre"].saison-nouvel-an .hero,
+html.saison-ramadan .hero,
+html[data-theme="sombre"].saison-ramadan .hero,
+html.saison-paques .hero,
+html[data-theme="sombre"].saison-paques .hero {
+    position: relative;
+    isolation: isolate;
+}
+
+html.saison-noel .hero::before,
+html[data-theme="sombre"].saison-noel .hero::before {
+    content: ''; display: block; position: absolute; inset: 0;
+    background: url('../images/saisons/noel.jpg') center/cover no-repeat;
+    filter: brightness(1.35) saturate(1.05);
+    z-index: -1; pointer-events: none;
+}
+html.saison-nouvel-an .hero::before,
+html[data-theme="sombre"].saison-nouvel-an .hero::before {
+    content: ''; display: block; position: absolute; inset: 0;
+    background: url('../images/saisons/nouvel-an.jpg') center/cover no-repeat;
+    filter: brightness(1.35) saturate(1.05);
+    z-index: -1; pointer-events: none;
+}
+html.saison-ramadan .hero::before,
+html[data-theme="sombre"].saison-ramadan .hero::before {
+    content: ''; display: block; position: absolute; inset: 0;
+    background: url('../images/saisons/ramadan.jpg') center/cover no-repeat;
+    filter: brightness(1.35) saturate(1.05);
+    z-index: -1; pointer-events: none;
+}
+html.saison-paques .hero::before,
+html[data-theme="sombre"].saison-paques .hero::before {
+    content: ''; display: block; position: absolute; inset: 0;
+    background: url('../images/saisons/paques.jpg') center/cover no-repeat;
+    filter: brightness(1.35) saturate(1.05);
+    z-index: -1; pointer-events: none;
+}
+
+/* ============================================================
+   ACCESSOIRES AMÉLIORÉS
+   ============================================================ */
+
+/* Guirlande : bandeau de sapin + ampoules plus lumineuses. */
+.saison-guirlande {
+    height: 30px;
+    background-image:
+        radial-gradient(circle at 8px 2px, #10382A 0 7px, transparent 8px),
+        radial-gradient(circle at 24px 4px, #123B2E 0 9px, transparent 10px),
+        radial-gradient(circle at 40px 1px, #0E3326 0 8px, transparent 9px);
+    background-size: 48px 30px;
+    background-repeat: repeat-x;
+}
+
+.saison-guirlande span {
+    margin-top: 9px;
+    width: 9px;
+    height: 13px;
+    box-shadow: 0 0 10px 3px rgba(255, 230, 120, .55);
+}
+
+.saison-guirlande span:nth-child(3n) { --ampoule: #D4AF37; }
+.saison-guirlande span:nth-child(4n) { --ampoule: #2A9D8F; }
+
+/* Le Nouvel An n'a pas de sapin : on ne garde que les ampoules dorées. */
+html.saison-nouvel-an .saison-guirlande {
+    background-image: none;
+    height: 18px;
+}
+html.saison-nouvel-an .saison-guirlande span {
+    margin-top: 2px;
+    --ampoule: #D4AF37;
+}
+
+/* Stickers sur les boutons du héros, selon la fête. */
+.hero-buttons .btn::before {
+    content: '';
+    width: 18px;
+    height: 18px;
+    flex: 0 0 auto;
+    background: center / contain no-repeat;
+}
+
+html.saison-noel .hero-buttons .btn-primary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='8' width='18' height='4' rx='1'/><path d='M5 12v9h14v-9'/><path d='M12 8v13'/><path d='M12 8c-2.2 0-4-1-4-2.8C8 3.8 9.2 3 10.2 3c1.8 0 1.8 2 1.8 5zm0 0c2.2 0 4-1 4-2.8C16 3.8 14.8 3 13.8 3c-1.8 0-1.8 2-1.8 5z'/></svg>");
+}
+html.saison-noel .hero-buttons .btn-secondary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round'><path d='M12 2v20M2 12h20M4.9 4.9l14.2 14.2M19.1 4.9L4.9 19.1'/></svg>");
+}
+
+html.saison-nouvel-an .hero-buttons .btn-primary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23081426'><path d='M12 2l2.6 6.5 7 .6-5.3 4.6 1.6 6.9L12 17.1l-5.9 3.5 1.6-6.9L2.4 9.1l7-.6z'/></svg>");
+}
+html.saison-nouvel-an .hero-buttons .btn-secondary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linejoin='round'><path d='M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2z'/></svg>");
+}
+
+html.saison-ramadan .hero-buttons .btn-primary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23032A1F'><path d='M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z'/></svg>");
+}
+html.saison-ramadan .hero-buttons .btn-secondary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'><path d='M12 2l2.6 6.5 7 .6-5.3 4.6 1.6 6.9L12 17.1l-5.9 3.5 1.6-6.9L2.4 9.1l7-.6z'/></svg>");
+}
+
+html.saison-paques .hero-buttons .btn-primary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2'><ellipse cx='12' cy='12' rx='7' ry='9'/><path d='M6 10q6 4 12 0M6 14q6 4 12 0'/></svg>");
+}
+html.saison-paques .hero-buttons .btn-secondary::before {
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8'><circle cx='12' cy='12' r='2.5'/><circle cx='12' cy='5' r='2.5'/><circle cx='12' cy='19' r='2.5'/><circle cx='5' cy='12' r='2.5'/><circle cx='19' cy='12' r='2.5'/></svg>");
+}

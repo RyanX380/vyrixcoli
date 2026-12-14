@@ -157,7 +157,7 @@ console.log('\n=== 7. Ordre de chargement des scripts ===');
             const s = fs.readFileSync(R + rel, 'utf8');
             const ordre = [...s.matchAll(/src="(?:\.\.\/)?js\/([a-z0-9_-]+\.js)"/g)].map(m => m[1]);
             const attendu = rel === 'index.html'
-                ? ['config.js', 'api.js', 'theme.js', 'auth.js', 'notifications.js', 'routage.js', 'script.js']
+                ? ['config.js', 'api.js', 'theme.js', 'auth.js', 'notifications.js', 'routage.js', 'script.js', 'saisons.js']
                 : null;
             if (attendu && ordre.join() !== attendu.join()) bad(rel + ' ordre : ' + ordre.join(' -> '));
             if (rel === 'pages/suivi.html') {

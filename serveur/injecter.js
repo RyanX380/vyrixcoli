@@ -26,6 +26,7 @@ const path = require('node:path');
 
 const sessions = require('./sessions');
 const config = require('./config');
+const saisons = require('./saisons');
 const { un, tout } = require('./db');
 const conversations = require('./conversations');
 const {
@@ -290,6 +291,8 @@ function injector(root) {
             const bloc =
                 '<script>' + MARQUEUR + ' = ' +
                 JSON.stringify({ utilisateur: profil(u), donnees: donnees }).replace(/</g, '\\u003c') +
+                '; window.__VYR_SAISON__ = ' +
+                JSON.stringify(saisons.info()).replace(/</g, '\\u003c') +
                 ';</script>\n';
 
             const injecte = html.indexOf('</head>') >= 0

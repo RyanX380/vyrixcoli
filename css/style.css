@@ -2206,7 +2206,10 @@ a:hover {
     }
 
     .main-nav .nav-links.open > li.nav-actions {
-        justify-content: flex-start;
+        /* Cloche et avatar à droite, comme sur ordinateur : le
+           sous-menu s'ouvre alors vers la gauche sans sortir de
+           l'écran. */
+        justify-content: flex-end;
         padding-top: var(--espace-xs);
         margin-top: var(--espace-xs);
         border-top: 1px solid rgba(15, 23, 42, .08);

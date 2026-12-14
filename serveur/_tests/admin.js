@@ -112,6 +112,30 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
     const refuse = await transitaire.get('/api/admin/resume');
     verifier('non-admin : accès refusé (403)', refuse.status === 403, 'statut ' + refuse.status);
 
+    const saisonRefusee = await transitaire.get('/api/admin/saison');
+    verifier('saison : non-admin refusé', saisonRefusee.status === 403, 'statut ' + saisonRefusee.status);
+
+    const saisonLue = await visiteur.get('/api/admin/saison');
+    verifier('saison : lecture admin',
+        saisonLue.status === 200 && saisonLue.body.choix === 'auto' &&
+        Array.isArray(saisonLue.body.valeurs), JSON.stringify(saisonLue.body));
+
+    const saisonEnreg = await visiteur.post('/api/admin/saison', { choix: 'noel' });
+    verifier('saison : enregistrée',
+        saisonEnreg.status === 200 &&
+        un("SELECT valeur FROM reglages WHERE cle = 'saison'").valeur === 'noel',
+        JSON.stringify(saisonEnreg.body));
+
+    const saisonInvalide = await visiteur.post('/api/admin/saison', { choix: 'halloween' });
+    verifier('saison : valeur inconnue refusée', saisonInvalide.status === 400, 'statut ' + saisonInvalide.status);
+
+    const saisonRelue = await visiteur.get('/api/admin/saison');
+    verifier('saison : relue', saisonRelue.body.choix === 'noel');
+
+    const pageAccueil = await fetch(base + '/index.html');
+    const htmlAccueil = await pageAccueil.text();
+    verifier('la page reçoit le réglage de saison', /__VYR_SAISON__/.test(htmlAccueil) && /noel/.test(htmlAccueil));
+
     const anonyme = await client(base).get('/api/admin/resume');
     verifier('sans session : 401', anonyme.status === 401, 'statut ' + anonyme.status);
 

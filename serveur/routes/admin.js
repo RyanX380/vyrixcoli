@@ -20,6 +20,7 @@ const crypto = require('node:crypto');
 
 const { un, tout, executer, transaction } = require('../db');
 const sessions = require('../sessions');
+const saisons = require('../saisons');
 
 const router = express.Router();
 
@@ -145,6 +146,25 @@ router.post('/admin/messages/:id/lu', (req, res) => {
     if (!m) return res.status(404).json({ erreur: 'Message introuvable.' });
     executer('UPDATE messages_contact SET lu = 1 WHERE id = ?', req.params.id);
     res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------
+   GET /api/admin/saison   /   POST /api/admin/saison
+   Active ou coupe l'édition saisonnière sur tout le site.
+   ------------------------------------------------------------ */
+router.get('/admin/saison', (req, res) => {
+    res.json({
+        choix: saisons.choix(),
+        valeurs: saisons.VALEURS.map(v => ({ id: v, libelle: saisons.LIBELLES[v] }))
+    });
+});
+
+router.post('/admin/saison', (req, res) => {
+    const choix = String((req.body || {}).choix || '');
+    if (!saisons.enregistrer(choix)) {
+        return res.status(400).json({ erreur: 'Choix de saison inconnu.' });
+    }
+    res.json({ ok: true, choix, message: 'Saison enregistrée.' });
 });
 
 /* ------------------------------------------------------------

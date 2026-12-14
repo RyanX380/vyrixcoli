@@ -213,6 +213,15 @@ CREATE TABLE IF NOT EXISTS sessions (
     cree_le     TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+/* ---------- Réglages du site ---------- */
+/* Petites valeurs modifiables depuis l'administration (clé/valeur),
+   par exemple la saison affichée sur tout le site. */
+CREATE TABLE IF NOT EXISTS reglages (
+    cle        TEXT PRIMARY KEY,
+    valeur     TEXT NOT NULL DEFAULT '',
+    maj_le     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE INDEX IF NOT EXISTS idx_dossiers_client      ON dossiers(client_id);
 CREATE INDEX IF NOT EXISTS idx_dossiers_transitaire ON dossiers(transitaire_id);
 CREATE INDEX IF NOT EXISTS idx_demandes_transitaire ON demandes(transitaire_id, statut);

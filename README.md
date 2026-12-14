@@ -140,6 +140,21 @@ réinitialisation valable une heure (nécessite `RESEND_API_KEY`). Sans
 fournisseur d'e-mail, l'administrateur peut toujours générer un mot de passe
 temporaire depuis cette page.
 
+## Éditions saisonnières
+
+Un thème de fête peut s'appliquer uniformément à tout le site depuis
+l'administration : **Automatique** (selon la date), Noël, Nouvel An, Ramadan & Aïd,
+Pâques, ou **Aucune**. Le réglage est stocké en base (table `reglages`) et
+transmis à chaque page.
+
+- `css/saisons.css` : palettes, dégradés, en-têtes, boutons, pied de page ;
+- `js/saisons.js` : détection de la période, décor animé (neige, confettis,
+  étoiles, œufs), titre saisonnier de l'accueil ;
+- `serveur/saisons.js` : lecture et écriture du réglage ;
+- `serveur/routes/admin.js` : `GET/POST /api/admin/saison`.
+
+Hors période ou sur « Aucune », le site reste exactement comme d'habitude.
+
 ## ⚠️ Démonstration
 
 Démo uniquement, **données fictives**. Ne pas saisir de données réelles.

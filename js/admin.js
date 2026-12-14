@@ -43,6 +43,16 @@
             '</div>' +
 
             '<div class="form-card" style="max-width:none; margin-top:var(--espace-xl);">' +
+                '<h2 style="font-size:1.25rem;">Décorations saisonnières</h2>' +
+                '<p style="color:var(--gris-clair); font-size:.9rem;">Applique le thème d\'une fête sur tout le site, ou coupe-le complètement.</p>' +
+                '<div style="display:flex; gap:var(--espace-sm); flex-wrap:wrap; align-items:center;">' +
+                    '<select id="admin-saison" class="form-select" style="flex:1 1 220px;"></select>' +
+                    '<button type="button" class="btn btn-primary" id="admin-saison-enregistrer" style="min-height:44px;">Enregistrer</button>' +
+                '</div>' +
+                '<div id="admin-saison-msg" style="margin-top:var(--espace-sm);"></div>' +
+            '</div>' +
+
+            '<div class="form-card" style="max-width:none; margin-top:var(--espace-xl);">' +
                 '<h2 style="font-size:1.25rem;">Mot de passe oublié</h2>' +
                 '<p style="color:var(--gris-clair); font-size:.9rem;">Cherchez le compte par e-mail ou nom, puis générez un mot de passe temporaire à transmettre vous-même.</p>' +
                 '<div style="display:flex; gap:var(--espace-sm); flex-wrap:wrap;">' +
@@ -159,6 +169,40 @@
             }
         });
 
+        /* ---------- Décorations saisonnières ---------- */
+        async function chargerSaison() {
+            const sel = document.getElementById('admin-saison');
+            try {
+                const r = await Api.admin('/saison');
+                sel.innerHTML = (r.valeurs || []).map(function (v) {
+                    return '<option value="' + echapper(v.id) + '"' +
+                        (v.id === r.choix ? ' selected' : '') + '>' +
+                        echapper(v.libelle) + '</option>';
+                }).join('');
+            } catch (e) {
+                sel.innerHTML = '<option value="">' + echapper(e.message) + '</option>';
+            }
+        }
+
+        document.getElementById('admin-saison-enregistrer').addEventListener('click', async function () {
+            const sel = document.getElementById('admin-saison');
+            const msg = document.getElementById('admin-saison-msg');
+            const bouton = this;
+            bouton.disabled = true;
+            try {
+                const r = await Api.admin('/saison', {
+                    methode: 'POST', corps: { choix: sel.value }
+                });
+                msg.innerHTML = '<div class="alerte alerte-success"><span>' +
+                    echapper(r.message || 'Saison enregistrée.') + '</span></div>';
+            } catch (e) {
+                msg.innerHTML = '<div class="alerte alerte-danger"><span>' +
+                    echapper(e.message) + '</span></div>';
+            } finally {
+                bouton.disabled = false;
+            }
+        });
+
         /* ---------- Mot de passe oublié ---------- */
         async function chercherUtilisateurs() {
             const q = document.getElementById('admin-recherche').value.trim();
@@ -205,5 +249,6 @@
         chargerResume();
         chargerTransitaires();
         chargerMessages();
+        chargerSaison();
     });
 })();
