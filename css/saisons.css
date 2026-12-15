@@ -644,7 +644,7 @@ html.saison-ramadan .badge-ab-actif {
    relais sur téléphone : en paysage, le cadrage perdait le sujet
    principal. Au-dessus de 768 px, on garde les visuels 16/9.
    ============================================================ */
-@media (max-width: 768px) {
+@media (max-width: 480px) {
     html.saison-noel .hero,
     html[data-theme="sombre"].saison-noel .hero {
         background: #0B1F3A url('../images/saisons/mobile/noel-mobile.jpg') center/cover no-repeat;

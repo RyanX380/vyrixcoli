@@ -313,6 +313,7 @@ window.Saisons = (function () {
 
     function desactiver() {
         arreter();
+        retirerLogo();
         document.documentElement.classList.remove(
             'saison-noel', 'saison-nouvel-an', 'saison-ramadan', 'saison-paques');
         if (conteneur && conteneur.parentNode) conteneur.parentNode.removeChild(conteneur);
@@ -343,6 +344,35 @@ window.Saisons = (function () {
         h1.appendChild(accent);
     }
 
+    /* Logos saisonniers : même forme que l'original, couleurs de la
+       fête (images/saisons/logos/). */
+    const LOGOS = {
+        noel: 'logo-noel.svg',
+        'nouvel-an': 'logo-nouvel-an.svg',
+        ramadan: 'logo-ramadan.svg',
+        paques: 'logo-paques.svg'
+    };
+
+    function appliquerLogo() {
+        if (!saison || !LOGOS[saison.id]) return;
+        const prefixe = location.pathname.indexOf('/pages/') >= 0 ? '../' : '';
+        document.querySelectorAll('.main-nav .logo img').forEach(function (img) {
+            if (!img.dataset.logoOrigine) {
+                img.dataset.logoOrigine = img.getAttribute('src') || '';
+            }
+            img.src = prefixe + 'images/saisons/logos/' + LOGOS[saison.id];
+        });
+    }
+
+    function retirerLogo() {
+        document.querySelectorAll('.main-nav .logo img').forEach(function (img) {
+            if (img.dataset.logoOrigine) {
+                img.src = img.dataset.logoOrigine;
+                delete img.dataset.logoOrigine;
+            }
+        });
+    }
+
     function appliquer(p) {
         saison = p;
         document.documentElement.classList.add('saison-' + p.id);
@@ -354,6 +384,7 @@ window.Saisons = (function () {
 
         creerOrnements();
         appliquerTitre();
+        appliquerLogo();
 
         if (!reduit) {
             canvas = document.createElement('canvas');
