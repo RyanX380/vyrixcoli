@@ -18,7 +18,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('node:crypto');
 
 const config = require('../config');
-const { un, executer, transaction } = require('../db');
+const { un, tout, executer, transaction } = require('../db');
 const sessions = require('../sessions');
 const limite = require('../limite');
 const { envoyerEmail } = require('../notifications-externes');
@@ -75,6 +75,7 @@ function profilPublic(u) {
         adresse: u.adresse || '',
         ville: u.ville || '',
         estAdmin: !!u.est_admin,
+        estMaritime: !!u.est_maritime,
         creeLe: u.cree_le
     };
 }
@@ -210,7 +211,11 @@ router.post('/inscription', limite.middleware('inscription', req => (req.body ||
     });
 
     const u = un('SELECT * FROM utilisateurs WHERE id = ?', id);
-    const jeton = sessions.creer(id);
+    const jeton = sessions.creer(
+        id,
+        limite.adresseIP(req),
+        String(req.headers['user-agent'] || '').slice(0, 200)
+    );
     sessions.poserCookie(res, jeton, config.dureeSessionJours);
 
     res.status(201).json({
@@ -263,7 +268,34 @@ router.post('/connexion', limite.middleware('connexion', req => (req.body || {})
         u.est_admin = 1;
     }
 
-    const jeton = sessions.creer(u.id);
+    /* ---------- Alerte de connexion suspecte ----------
+       Une connexion depuis une adresse jamais vue sur ce compte
+       prévient l'utilisateur (notification + e-mail si le service
+       d'envoi est configuré). Le mot de passe reste inchangé : on
+       n'enferme personne dehors sur une simple alerte. */
+    const ip = limite.adresseIP(req);
+    const navigateur = String(req.headers['user-agent'] || '').slice(0, 200);
+    const ipsConnues = tout(
+        'SELECT DISTINCT ip FROM sessions WHERE user_id = ? AND ip IS NOT NULL', u.id
+    ).map(l => l.ip);
+    if (ip && ipsConnues.length && !ipsConnues.includes(ip)) {
+        executer(
+            `INSERT INTO notifications (id, user_id, type, texte, lien)
+             VALUES (?, ?, 'connexion', ?, 'compte.html')`,
+            'nt_' + crypto.randomBytes(8).toString('hex'), u.id,
+            'Nouvelle connexion depuis l\'adresse ' + ip +
+                '. Si ce n\'est pas vous, changez votre mot de passe.'
+        );
+        envoyerEmail({
+            destinataire: u.email,
+            sujet: 'Nouvelle connexion à votre compte VyRixcoli',
+            texte: 'Une connexion à votre compte a été faite depuis une nouvelle adresse (' +
+                ip + ').\n\nSi c\'est bien vous, ignorez ce message. Sinon, changez votre mot ' +
+                'de passe depuis votre compte.\n\nVyRixcoli'
+        }).catch(() => { /* l'alerte interne suffit si l'e-mail échoue */ });
+    }
+
+    const jeton = sessions.creer(u.id, ip, navigateur);
     sessions.poserCookie(res, jeton, config.dureeSessionJours);
     res.json({ utilisateur: profilPublic(u) });
     });

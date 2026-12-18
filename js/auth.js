@@ -126,6 +126,22 @@ const Auth = (function () {
             else if (page === 'connexion.html') items = accueil;
             else items = accueil + connexion;
             nav.classList.add('nav-visiteur');
+        } else if (u.estMaritime) {
+            /* SOCIÉTÉ MARITIME : espace dédié, messagerie et compte. */
+            items =
+                '<li><a href="' + VYR.prefixe() + 'maritime.html" class="nav-link" data-page="maritime.html">Mon espace maritime</a></li>' +
+                '<li><a href="' + VYR.prefixe() + 'messagerie.html" class="nav-link nav-messagerie" data-page="messagerie.html">Messagerie<span class="pastille pastille-messagerie" style="display:none"></span></a></li>' +
+                '<li class="nav-actions">' +
+                    '<button class="icone-cloche" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span class="pastille pastille-notifs" style="display:none"></span></button>' +
+                    '<div class="menu-utilisateur">' +
+                        '<button class="btn-user" aria-haspopup="true">' + initiales(u.nom) + '</button>' +
+                        '<div class="menu-utilisateur-liste">' +
+                            '<a href="' + VYR.prefixe() + 'compte.html">Mon compte</a>' +
+                            lienAdmin +
+                            '<button class="deconnexion">Déconnexion</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</li>';
         } else if (u.role === ROLE_CLIENT) {
             /* CLIENT */
             items =

@@ -166,6 +166,21 @@ const CONFIG = {
 
     /* ---------- Abonnement transitaire (À DÉFINIR) ---------- */
     PRIX_ABONNEMENT_MENSUEL: 5000,   // valeur de démonstration, à définir
+
+    /* ---------- Offres d'abonnement (PROVISOIRES) ----------
+       Tarifs de démonstration en attendant mieux : le paiement réel
+       n'est pas actif. PRIX_ABONNEMENT_MENSUEL reste le montant que le
+       serveur facturera quand le paiement reviendra. */
+    OFFRES_ABONNEMENT: [
+        { id: 'decouverte', nom: 'Découverte', prix: 0, periode: '30 jours offerts',
+          avantages: ['Essai gratuit de 30 jours', 'Recevoir des dossiers', 'Messagerie et notifications'] },
+        { id: 'standard', nom: 'Standard', prix: 5000, periode: 'par mois',
+          avantages: ['Tous les outils du transitaire', 'Devis en ligne', 'Pièces exigées et rappels'] },
+        { id: 'pro', nom: 'Pro', prix: 15000, periode: 'par mois',
+          avantages: ['Mise en avant dans les résultats', 'Plusieurs comptes pour la société', 'Export des dossiers'] },
+        { id: 'entreprise', nom: 'Entreprise', prix: null, periode: 'sur devis',
+          avantages: ['Offre adaptée au volume', 'Accompagnement dédié', 'Conditions négociées'] }
+    ],
     DEVISE: 'FCFA',
 
     /* Un transitaire inscrit ne paie pas tout de suite : il dispose

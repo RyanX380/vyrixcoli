@@ -57,14 +57,30 @@
             }
             aucun.style.display = 'none';
 
-            // Tri
+            // Tri : favoris (si demandé), puis correspondance au dossier, puis note
             const favorisIds = Api.listerFavoris(u.id).map(t => t.id);
+
+            /* Mise en avant : un transitaire qui couvre le port de
+               destination, le mode de transport et le type de colis du
+               dossier passe devant. */
+            const colis = d.colis || {};
+            function correspondance(t) {
+                let n = 0;
+                if ((t.paysCouverts || []).includes(colis.paysDestination)) n++;
+                if ((t.modes || []).includes(colis.modeTransport)) n++;
+                if ((t.typesColis || []).includes(colis.type)) n++;
+                return n;
+            }
+
             liste.sort((a, b) => {
                 if (favorisDabord) {
                     const fa = favorisIds.includes(a.id) ? 1 : 0;
                     const fb = favorisIds.includes(b.id) ? 1 : 0;
                     if (fa !== fb) return fb - fa;
                 }
+                const ca = correspondance(a);
+                const cb = correspondance(b);
+                if (ca !== cb) return cb - ca;
                 return (b.noteMoyenne || 0) - (a.noteMoyenne || 0);
             });
 
@@ -77,6 +93,9 @@
                     '<div class="transitaire-tete">' +
                         '<div class="transitaire-logo">' + (t.societe ? t.societe.split(' ').map(m => m.charAt(0)).slice(0, 2).join('').toUpperCase() : 'TR') + '</div>' +
                         '<div><div class="transitaire-nom">' + t.societe + '</div>' +
+                        (correspondance(t) === 3
+                            ? '<span class="badge transit" style="margin-top:4px;">Correspond à votre dossier</span>'
+                            : '') +
                         '<div class="transitaire-specialites">' + (t.specialites || []).join(' • ') + '</div></div>' +
                     '</div>' +
                     '<div class="transitaire-meta">' +

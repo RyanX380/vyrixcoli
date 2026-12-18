@@ -1582,6 +1582,51 @@ async function api(chemin, options) {
         return r.annonces || [];
     }
 
+    /* Annuaire public des sociétés maritimes. */
+    async function listerMaritimes() {
+        const r = await api('/api/maritimes');
+        return r.societes || [];
+    }
+
+    /* Prochaines escales des navires. */
+    async function listerEscales() {
+        const r = await api('/api/escales');
+        return r.escales || [];
+    }
+
+    /* ---------- Espace maritime (serveur) ---------- */
+
+    async function maritimeMoi() {
+        const r = await api('/api/maritime/moi');
+        return r.societe || null;
+    }
+
+    async function maritimeAnnonces() {
+        const r = await api('/api/maritime/annonces');
+        return r.annonces || [];
+    }
+
+    async function maritimePublierAnnonce(donnees) {
+        return api('/api/maritime/annonces', { methode: 'POST', corps: donnees });
+    }
+
+    async function maritimeSupprimerAnnonce(id) {
+        return api('/api/maritime/annonces/' + encodeURIComponent(id), { methode: 'DELETE' });
+    }
+
+    async function maritimeEscales() {
+        const r = await api('/api/maritime/escales');
+        return r.escales || [];
+    }
+
+    async function maritimePublierEscale(donnees) {
+        return api('/api/maritime/escales', { methode: 'POST', corps: donnees });
+    }
+
+    async function maritimeSupprimerEscale(id) {
+        return api('/api/maritime/escales/' + encodeURIComponent(id), { methode: 'DELETE' });
+    }
+
     /* ---------- Devis ---------- */
 
     /* Le transitaire en charge chiffre les prestations : le total est
@@ -1621,7 +1666,10 @@ async function api(chemin, options) {
         // Pièces exigées
         listerPieces, rappelPieces,
         // Annonces maritimes
-        listerAnnonces,
+        listerAnnonces, listerMaritimes, listerEscales,
+        // Espace maritime
+        maritimeMoi, maritimeAnnonces, maritimePublierAnnonce, maritimeSupprimerAnnonce,
+        maritimeEscales, maritimePublierEscale, maritimeSupprimerEscale,
         supprimerDocument, supprimerDocumentLocal,
         // Transitaires
         listerTransitaires, listerTransitairesCompatibles, transitaireParId,

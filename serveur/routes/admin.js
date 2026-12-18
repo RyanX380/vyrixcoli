@@ -21,7 +21,7 @@ const crypto = require('node:crypto');
 const { un, tout, executer, transaction } = require('../db');
 const sessions = require('../sessions');
 const saisons = require('../saisons');
-const { annonceDepuisLigne } = require('./annonces');
+const { annonceDepuisLigne, societeDepuisLigne, escaleDepuisLigne } = require('./annonces');
 
 const router = express.Router();
 
@@ -29,6 +29,14 @@ const TOURS = 10;
 
 function nouvelId(prefixe) {
     return prefixe + '_' + crypto.randomBytes(8).toString('hex');
+}
+
+/* Trace une action d'administration dans le journal. */
+function journaliser(adminId, action, cible, details) {
+    executer(
+        'INSERT INTO journal_admin (id, admin_id, action, cible, details) VALUES (?, ?, ?, ?, ?)',
+        nouvelId('ja'), adminId, action, String(cible || ''), String(details || '')
+    );
 }
 
 /* ------------------------------------------------------------
@@ -112,6 +120,7 @@ router.post('/admin/transitaires/:id/verification', (req, res) => {
 
     executer('UPDATE transitaires SET statut_verification = ? WHERE user_id = ?',
         statut, req.params.id);
+    journaliser(req.admin.id, 'verification-transitaire', req.params.id, statut);
 
     const texte = statut === 'verifie'
         ? 'Votre profil transitaire a été vérifié : vous êtes maintenant visible par les clients.'
@@ -165,6 +174,7 @@ router.post('/admin/saison', (req, res) => {
     if (!saisons.enregistrer(choix)) {
         return res.status(400).json({ erreur: 'Choix de saison inconnu.' });
     }
+    journaliser(req.admin.id, 'changement-saison', '', choix);
     res.json({ ok: true, choix, message: 'Saison enregistrée.' });
 });
 
@@ -204,6 +214,7 @@ router.post('/admin/utilisateurs/:id/mot-de-passe', async (req, res) => {
         executer('UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ?', hash, u.id);
         executer('DELETE FROM sessions WHERE user_id = ?', u.id);
     });
+    journaliser(req.admin.id, 'reinitialisation-mot-de-passe', u.id, u.email);
 
     res.json({
         ok: true,
@@ -255,6 +266,263 @@ router.delete('/admin/annonces/:id', (req, res) => {
     if (!a) return res.status(404).json({ erreur: 'Annonce introuvable.' });
     executer('DELETE FROM annonces_maritimes WHERE id = ?', req.params.id);
     res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------
+   Sociétés maritimes (annuaire public)
+   ------------------------------------------------------------ */
+router.get('/admin/maritimes', (req, res) => {
+    res.json({
+        societes: tout(
+            `SELECT s.*, u.email FROM societes_maritimes s
+               LEFT JOIN utilisateurs u ON u.id = s.user_id
+              ORDER BY s.nom`
+        ).map(l => Object.assign(societeDepuisLigne(l), { email: l.email || null }))
+    });
+});
+
+/* Crée la société et, si un e-mail est fourni, son compte de connexion
+   (espace maritime). */
+router.post('/admin/maritimes', async (req, res) => {
+    const d = req.body || {};
+    const nom = String(d.nom || '').trim().slice(0, 120);
+    if (!nom) return res.status(400).json({ erreur: 'Le nom de la société est requis.' });
+
+    const email = String(d.email || '').trim().toLowerCase().slice(0, 200);
+    const mdp = String(d.motDePasse || '');
+    let userId = null;
+
+    if (email || mdp) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({ erreur: 'Adresse e-mail invalide.' });
+        }
+        if (mdp.length < 8 || !/[a-zA-Z]/.test(mdp) || !/[0-9]/.test(mdp)) {
+            return res.status(400).json({ erreur: 'Mot de passe : 8 caractères minimum, avec une lettre et un chiffre.' });
+        }
+        if (un('SELECT id FROM utilisateurs WHERE email = ?', email)) {
+            return res.status(409).json({ erreur: 'Cette adresse ne peut pas être utilisée.' });
+        }
+        userId = nouvelId('cl');
+        const hash = await bcrypt.hash(mdp, TOURS);
+        executer(
+            `INSERT INTO utilisateurs (id, role, nom, email, mot_de_passe, est_maritime)
+             VALUES (?, 'client', ?, ?, ?, 1)`,
+            userId, nom, email, hash
+        );
+    }
+
+    const id = nouvelId('sm');
+    executer(
+        `INSERT INTO societes_maritimes (id, user_id, nom, lignes, escales, contact, site)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        id, userId, nom,
+        String(d.lignes || '').trim().slice(0, 300),
+        String(d.escales || '').trim().slice(0, 300),
+        String(d.contact || '').trim().slice(0, 200),
+        String(d.site || '').trim().slice(0, 200)
+    );
+    res.status(201).json({
+        societe: Object.assign(
+            societeDepuisLigne(un('SELECT * FROM societes_maritimes WHERE id = ?', id)),
+            { email: email || null }
+        )
+    });
+});
+
+router.delete('/admin/maritimes/:id', (req, res) => {
+    const s = un('SELECT id FROM societes_maritimes WHERE id = ?', req.params.id);
+    if (!s) return res.status(404).json({ erreur: 'Société introuvable.' });
+    executer('DELETE FROM societes_maritimes WHERE id = ?', req.params.id);
+    res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------
+   Escales des navires (calendrier public)
+   ------------------------------------------------------------ */
+router.get('/admin/escales', (req, res) => {
+    res.json({
+        escales: tout(
+            `SELECT * FROM escales_maritimes
+              ORDER BY arrivee IS NULL, arrivee, cree_le DESC LIMIT 100`
+        ).map(escaleDepuisLigne)
+    });
+});
+
+router.post('/admin/escales', (req, res) => {
+    const d = req.body || {};
+    const societe = String(d.societe || '').trim().slice(0, 120);
+    const navire = String(d.navire || '').trim().slice(0, 120);
+    const port = String(d.port || '').toUpperCase().slice(0, 3);
+    const jour = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v : null);
+    const arrivee = jour(d.arrivee);
+    const depart = jour(d.depart);
+    const note = String(d.note || '').trim().slice(0, 500);
+
+    if (!navire && !societe) {
+        return res.status(400).json({ erreur: 'Indiquez au moins le navire ou la société.' });
+    }
+    if (arrivee && depart && depart < arrivee) {
+        return res.status(400).json({ erreur: 'Le départ ne peut pas précéder l\'arrivée.' });
+    }
+
+    const id = nouvelId('es');
+    executer(
+        `INSERT INTO escales_maritimes (id, societe, navire, port, arrivee, depart, note)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        id, societe, navire, port, arrivee, depart, note
+    );
+    res.status(201).json({
+        escale: escaleDepuisLigne(un('SELECT * FROM escales_maritimes WHERE id = ?', id))
+    });
+});
+
+router.delete('/admin/escales/:id', (req, res) => {
+    const e = un('SELECT id FROM escales_maritimes WHERE id = ?', req.params.id);
+    if (!e) return res.status(404).json({ erreur: 'Escale introuvable.' });
+    executer('DELETE FROM escales_maritimes WHERE id = ?', req.params.id);
+    res.json({ ok: true });
+});
+
+/* ------------------------------------------------------------
+   Fiche détaillée d'un compte
+   ------------------------------------------------------------ */
+router.get('/admin/comptes/:id', (req, res) => {
+    const u = un('SELECT * FROM utilisateurs WHERE id = ?', req.params.id);
+    if (!u) return res.status(404).json({ erreur: 'Compte introuvable.' });
+
+    const transitaire = un('SELECT * FROM transitaires WHERE user_id = ?', u.id);
+    const abonnement = un('SELECT * FROM abonnements WHERE transitaire_id = ?', u.id);
+
+    res.json({
+        utilisateur: {
+            id: u.id, nom: u.nom, email: u.email, telephone: u.telephone || '',
+            pays: u.pays || '', role: u.role, estAdmin: !!u.est_admin,
+            estMaritime: !!u.est_maritime, actif: !!u.actif, creeLe: u.cree_le
+        },
+        transitaire: transitaire ? {
+            societe: transitaire.societe, registre: transitaire.registre || '',
+            statutVerification: transitaire.statut_verification,
+            noteMoyenne: transitaire.note_moyenne || 0,
+            nombreAvis: transitaire.nombre_avis || 0
+        } : null,
+        abonnement: abonnement ? {
+            statut: abonnement.statut, debut: abonnement.debut, fin: abonnement.fin
+        } : null,
+        dossiersClient: tout(
+            `SELECT id, numero, statut, transitaire_id, cree_le
+               FROM dossiers WHERE client_id = ? ORDER BY cree_le DESC LIMIT 100`, u.id),
+        dossiersTransitaire: tout(
+            `SELECT id, numero, statut, client_id, cree_le
+               FROM dossiers WHERE transitaire_id = ? ORDER BY cree_le DESC LIMIT 100`, u.id),
+        paiements: tout(
+            `SELECT id, montant, devise, mode, reference, statut, cree_le
+               FROM paiements WHERE transitaire_id = ? ORDER BY cree_le DESC LIMIT 100`, u.id),
+        messages: tout(
+            `SELECT m.id, m.texte, m.cree_le, m.expediteur_id, c.id AS conversation_id
+               FROM messages m JOIN conversations c ON c.id = m.conversation_id
+              WHERE c.a_id = ? OR c.b_id = ?
+              ORDER BY m.cree_le DESC LIMIT 30`, u.id, u.id),
+        notifications: un('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ?', u.id).n
+    });
+});
+
+/* ------------------------------------------------------------
+   Suspension / réactivation d'un compte
+   ------------------------------------------------------------ */
+router.post('/admin/comptes/:id/suspension', (req, res) => {
+    const cible = un('SELECT * FROM utilisateurs WHERE id = ?', req.params.id);
+    if (!cible) return res.status(404).json({ erreur: 'Compte introuvable.' });
+    if (cible.id === req.admin.id) {
+        return res.status(400).json({ erreur: 'Vous ne pouvez pas suspendre votre propre compte.' });
+    }
+    if (cible.est_admin) {
+        return res.status(403).json({ erreur: 'Un administrateur ne peut pas être suspendu ici.' });
+    }
+
+    const suspendre = !!(req.body || {}).suspendre;
+    executer('UPDATE utilisateurs SET actif = ? WHERE id = ?', suspendre ? 0 : 1, cible.id);
+    if (suspendre) executer('DELETE FROM sessions WHERE user_id = ?', cible.id);
+    journaliser(req.admin.id, suspendre ? 'suspension-compte' : 'reactivation-compte',
+        cible.id, cible.email);
+
+    res.json({
+        ok: true,
+        actif: !suspendre,
+        message: suspendre ? 'Compte suspendu.' : 'Compte réactivé.'
+    });
+});
+
+/* ------------------------------------------------------------
+   Export des données d'un compte (JSON)
+   ------------------------------------------------------------
+   Jamais le mot de passe ni les jetons de session.
+   ------------------------------------------------------------ */
+router.get('/admin/comptes/:id/export', (req, res) => {
+    const u = un('SELECT * FROM utilisateurs WHERE id = ?', req.params.id);
+    if (!u) return res.status(404).json({ erreur: 'Compte introuvable.' });
+
+    const donnees = {
+        genereLe: new Date().toISOString(),
+        utilisateur: {
+            id: u.id, role: u.role, nom: u.nom, email: u.email,
+            telephone: u.telephone || '', pays: u.pays || '',
+            adresse: u.adresse || '', ville: u.ville || '',
+            estAdmin: !!u.est_admin, estMaritime: !!u.est_maritime,
+            actif: !!u.actif, creeLe: u.cree_le
+        },
+        transitaire: un('SELECT * FROM transitaires WHERE user_id = ?', u.id) || null,
+        abonnement: un('SELECT * FROM abonnements WHERE transitaire_id = ?', u.id) || null,
+        dossiers: tout(
+            `SELECT id, numero, client_id, transitaire_id, colis, coordonnees, historique,
+                    avis, statut, regime, regime_confirme_le, date_prevue_debut, date_prevue_fin,
+                    cree_le, maj_le
+               FROM dossiers WHERE client_id = ? OR transitaire_id = ?
+              ORDER BY cree_le`, u.id, u.id),
+        documents: tout(
+            `SELECT id, dossier_id, nom, type, taille, cree_le FROM documents
+              WHERE dossier_id IN (SELECT id FROM dossiers WHERE client_id = ? OR transitaire_id = ?)`,
+            u.id, u.id),
+        demandes: tout(
+            `SELECT * FROM demandes WHERE transitaire_id = ?
+                OR dossier_id IN (SELECT id FROM dossiers WHERE client_id = ?)`,
+            u.id, u.id),
+        devis: tout('SELECT * FROM devis WHERE transitaire_id = ?', u.id),
+        paiements: tout('SELECT * FROM paiements WHERE transitaire_id = ?', u.id),
+        messages: tout(
+            `SELECT m.* FROM messages m JOIN conversations c ON c.id = m.conversation_id
+              WHERE c.a_id = ? OR c.b_id = ? ORDER BY m.cree_le`, u.id, u.id),
+        notifications: tout('SELECT * FROM notifications WHERE user_id = ? ORDER BY cree_le', u.id),
+        avis: tout('SELECT * FROM avis WHERE transitaire_id = ? OR client_id = ?', u.id, u.id)
+    };
+
+    journaliser(req.admin.id, 'export-donnees', u.id, u.email);
+    res.setHeader('Content-Disposition',
+        'attachment; filename="vyrixcoli-compte-' + u.id + '.json"');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.send(JSON.stringify(donnees, null, 2));
+});
+
+/* ------------------------------------------------------------
+   GET /api/admin/journal
+   Les 100 dernières actions d'administration, avec leur auteur.
+   ------------------------------------------------------------ */
+router.get('/admin/journal', (req, res) => {
+    res.json({
+        entrees: tout(
+            `SELECT j.*, u.nom AS admin_nom, u.email AS admin_email
+               FROM journal_admin j
+               LEFT JOIN utilisateurs u ON u.id = j.admin_id
+              ORDER BY j.cree_le DESC LIMIT 100`
+        ).map(l => ({
+            id: l.id,
+            admin: l.admin_nom || 'compte supprimé',
+            adminEmail: l.admin_email || '',
+            action: l.action,
+            cible: l.cible || '',
+            details: l.details || '',
+            creeLe: l.cree_le
+        }))
+    });
 });
 
 module.exports = router;

@@ -166,6 +166,160 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
     const apresSuppr = await (await fetch(base + '/api/annonces')).json();
     verifier('elle n\'apparaît plus', !(apresSuppr.annonces || []).some(a => a.id === annonce.body.annonce.id));
 
+    console.log('\n=== 4c. SOCIÉTÉS MARITIMES ===\n');
+
+    const maritimeVide = await visiteur.post('/api/admin/maritimes', { nom: '' });
+    verifier('société sans nom refusée', maritimeVide.status === 400, 'statut ' + maritimeVide.status);
+
+    const maritime = await visiteur.post('/api/admin/maritimes', {
+        nom: 'Maersk Bénin', lignes: 'Cotonou - Lagos', escales: 'Cotonou, Lomé',
+        contact: '+229 00 00 00 00'
+    });
+    verifier('société maritime ajoutée',
+        maritime.status === 201 && !!maritime.body.societe.id, JSON.stringify(maritime.body));
+
+    const maritimesPubliques = await (await fetch(base + '/api/maritimes')).json();
+    verifier('société visible publiquement',
+        (maritimesPubliques.societes || []).some(s => s.nom === 'Maersk Bénin'));
+
+    const supprMaritime = await visiteur.supprimer('/api/admin/maritimes/' + maritime.body.societe.id);
+    verifier('société maritime supprimée', supprMaritime.status === 200, 'statut ' + supprMaritime.status);
+
+    console.log('\n=== 4d. ESCALES DES NAVIRES ===\n');
+
+    const escaleInvalide = await visiteur.post('/api/admin/escales', {
+        navire: 'MV Test', arrivee: '2026-12-20', depart: '2026-12-10'
+    });
+    verifier('escale : départ avant arrivée refusé', escaleInvalide.status === 400, 'statut ' + escaleInvalide.status);
+
+    const escale = await visiteur.post('/api/admin/escales', {
+        societe: 'Maersk Bénin', navire: 'MV Test', port: 'BJ',
+        arrivee: '2026-12-20', depart: '2026-12-22', note: 'Retard possible'
+    });
+    verifier('escale ajoutée', escale.status === 201 && !!escale.body.escale.id,
+        JSON.stringify(escale.body));
+
+    const escalesPubliques = await (await fetch(base + '/api/escales')).json();
+    verifier('escale visible publiquement',
+        (escalesPubliques.escales || []).some(e => e.navire === 'MV Test'));
+
+    const supprEscale = await visiteur.supprimer('/api/admin/escales/' + escale.body.escale.id);
+    verifier('escale supprimée', supprEscale.status === 200, 'statut ' + supprEscale.status);
+
+    console.log('\n=== 4e. ESPACE MARITIME ===\n');
+
+    const compteMaritime = await visiteur.post('/api/admin/maritimes', {
+        nom: 'Maritime Test', email: 'maritime@test.local', motDePasse: 'maritime1',
+        lignes: 'Cotonou - Lagos'
+    });
+    verifier('compte maritime créé',
+        compteMaritime.status === 201 && compteMaritime.body.societe.email === 'maritime@test.local',
+        JSON.stringify(compteMaritime.body));
+
+    const mauvaisMdp = await visiteur.post('/api/admin/maritimes', {
+        nom: 'X', email: 'maritime2@test.local', motDePasse: 'court'
+    });
+    verifier('mot de passe faible refusé', mauvaisMdp.status === 400, 'statut ' + mauvaisMdp.status);
+
+    const mar = client(base);
+    const connexionMar = await mar.post('/api/connexion', {
+        email: 'maritime@test.local', motDePasse: 'maritime1'
+    });
+    verifier('connexion maritime',
+        connexionMar.status === 200 && connexionMar.body.utilisateur.estMaritime === true,
+        JSON.stringify(connexionMar.body));
+
+    const refusNonMaritime = await transitaire.post('/api/maritime/annonces', { message: 'X' });
+    verifier('un compte non maritime est refusé',
+        refusNonMaritime.status === 403, 'statut ' + refusNonMaritime.status);
+
+    const moiMar = await mar.get('/api/maritime/moi');
+    verifier('la société est reliée au compte',
+        moiMar.status === 200 && moiMar.body.societe.nom === 'Maritime Test',
+        JSON.stringify(moiMar.body));
+
+    const annonceMar = await mar.post('/api/maritime/annonces', {
+        type: 'arrivee', port: 'BJ', message: 'Navire en approche de Cotonou.'
+    });
+    verifier('annonce maritime publiée', annonceMar.status === 201, JSON.stringify(annonceMar.body));
+
+    const publiquesMar = await (await fetch(base + '/api/annonces')).json();
+    verifier('annonce maritime visible publiquement',
+        (publiquesMar.annonces || []).some(a => a.societe === 'Maritime Test'));
+
+    const supprAnnonceMar = await mar.supprimer('/api/maritime/annonces/' + annonceMar.body.annonce.id);
+    verifier('annonce maritime supprimée', supprAnnonceMar.status === 200, 'statut ' + supprAnnonceMar.status);
+
+    const escaleMar = await mar.post('/api/maritime/escales', {
+        navire: 'MV Test', port: 'BJ', arrivee: '2026-12-20', depart: '2026-12-21'
+    });
+    verifier('escale maritime ajoutée', escaleMar.status === 201, JSON.stringify(escaleMar.body));
+
+    console.log('\n=== 4f. FICHE, SUSPENSION, EXPORT ===\n');
+
+    const fiche = await visiteur.get('/api/admin/comptes/' + trId);
+    verifier('fiche accessible',
+        fiche.status === 200 && fiche.body.utilisateur.id === trId, 'statut ' + fiche.status);
+    verifier('fiche : listes fournies',
+        Array.isArray(fiche.body.dossiersTransitaire) && Array.isArray(fiche.body.messages) &&
+        Array.isArray(fiche.body.paiements));
+
+    const ficheInconnue = await visiteur.get('/api/admin/comptes/inconnu');
+    verifier('fiche : compte inconnu -> 404', ficheInconnue.status === 404, 'statut ' + ficheInconnue.status);
+
+    const ficheRefusee = await transitaire.get('/api/admin/comptes/' + trId);
+    verifier('fiche : non-admin refusé', ficheRefusee.status === 403, 'statut ' + ficheRefusee.status);
+
+    const soiMeme = await visiteur.post('/api/admin/comptes/' + c.body.utilisateur.id + '/suspension',
+        { suspendre: true });
+    verifier('on ne suspend pas son propre compte', soiMeme.status === 400, 'statut ' + soiMeme.status);
+
+    const suspension = await visiteur.post('/api/admin/comptes/' + trId + '/suspension', { suspendre: true });
+    verifier('compte suspendu',
+        suspension.status === 200 && un('SELECT actif FROM utilisateurs WHERE id = ?', trId).actif === 0,
+        JSON.stringify(suspension.body));
+
+    const moiSuspendu = await transitaire.get('/api/moi');
+    verifier('la session du compte est fermée', moiSuspendu.status === 401, 'statut ' + moiSuspendu.status);
+
+    const connexionSuspendue = await client(base).post('/api/connexion', {
+        email: 'trans-admin@test.local', motDePasse: 'motdepasse1'
+    });
+    verifier('un compte suspendu ne se connecte plus', connexionSuspendue.status === 403,
+        'statut ' + connexionSuspendue.status);
+
+    const reactivation = await visiteur.post('/api/admin/comptes/' + trId + '/suspension', { suspendre: false });
+    verifier('compte réactivé',
+        reactivation.status === 200 && un('SELECT actif FROM utilisateurs WHERE id = ?', trId).actif === 1);
+
+    const reconnexionApresReactivation = await client(base).post('/api/connexion', {
+        email: 'trans-admin@test.local', motDePasse: 'motdepasse1'
+    });
+    verifier('il se reconnecte après réactivation', reconnexionApresReactivation.status === 200,
+        'statut ' + reconnexionApresReactivation.status);
+
+    const exportDonnees = await visiteur.get('/api/admin/comptes/' + trId + '/export');
+    verifier('export accessible',
+        exportDonnees.status === 200 && exportDonnees.body.utilisateur.id === trId);
+    verifier('export : dossiers inclus', Array.isArray(exportDonnees.body.dossiers));
+    verifier('export : aucun mot de passe', JSON.stringify(exportDonnees.body).indexOf('mot_de_passe') < 0);
+
+    console.log('\n=== 4g. JOURNAL DES ACTIONS ===\n');
+
+    const journal = await visiteur.get('/api/admin/journal');
+    verifier('journal accessible',
+        journal.status === 200 && Array.isArray(journal.body.entrees), 'statut ' + journal.status);
+
+    const actions = (journal.body.entrees || []).map(e => e.action);
+    verifier('changement de saison tracé', actions.includes('changement-saison'), actions.join(','));
+    verifier('suspension tracée', actions.includes('suspension-compte'));
+    verifier('réactivation tracée', actions.includes('reactivation-compte'));
+    verifier('export tracé', actions.includes('export-donnees'));
+    verifier('auteur renseigné', (journal.body.entrees || []).every(e => !!e.admin));
+
+    const journalRefuse = await mar.get('/api/admin/journal');
+    verifier('journal : non-admin refusé', journalRefuse.status === 403, 'statut ' + journalRefuse.status);
+
     const anonyme = await client(base).get('/api/admin/resume');
     verifier('sans session : 401', anonyme.status === 401, 'statut ' + anonyme.status);
 

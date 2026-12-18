@@ -26,6 +26,7 @@ const crypto = require('node:crypto');
 const config = require('../config');
 const { tout, un, executer, transaction } = require('../db');
 const sessions = require('../sessions');
+const paiementExterne = require('../paiement-externe');
 
 const router = express.Router();
 
@@ -69,7 +70,7 @@ function joursAvantEcheance(fin) {
    Crée un paiement en attente. Le corps attendu :
      { montant, devise, mode ('orange'|'wave'|'momo'), telephone }
    ------------------------------------------------------------ */
-router.post('/paiement/initier', (req, res) => {
+router.post('/paiement/initier', async (req, res) => {
     const u = req.utilisateur;
     if (u.role !== 'transitaire') {
         return res.status(403).json({ erreur: 'Seul un transitaire peut souscrire un abonnement.' });
@@ -94,7 +95,25 @@ router.post('/paiement/initier', (req, res) => {
     }
 
     const id = nouvelId('pay');
-    const reference = 'VYR-' + id.slice(-8).toUpperCase();
+    let reference = 'VYR-' + id.slice(-8).toUpperCase();
+    let urlPaiement = null;
+
+    /* Prestataire configuré : la vraie transaction se crée chez lui et
+       son identifiant devient la référence utilisée par le webhook. */
+    if (paiementExterne.estConfigure()) {
+        const creation = await paiementExterne.creerPaiement({
+            montant: montant,
+            description: 'Abonnement VyRixcoli',
+            telephone: telephone,
+            email: u.email,
+            nom: u.nom
+        });
+        if (!creation.ok) {
+            return res.status(502).json({ erreur: 'Le prestataire de paiement est indisponible.' });
+        }
+        if (creation.id) reference = String(creation.id);
+        urlPaiement = creation.url;
+    }
 
     try {
         executer(
@@ -116,6 +135,7 @@ router.post('/paiement/initier', (req, res) => {
         mode,
         prestataire: PRESTATAIRES[mode].nom,
         statut: 'en_attente',
+        urlPaiement: urlPaiement,
         message: 'Paiement initié. Confirmez le paiement sur votre téléphone, puis validez ci-dessous.'
     });
 });

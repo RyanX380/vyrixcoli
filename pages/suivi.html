@@ -119,6 +119,9 @@
                         </p>
                     </div>
 
+                    <!-- Réponse automatique : dernière annonce du port de destination -->
+                    <div id="annonces-dossier" style="margin-top:var(--espace-md);"></div>
+
                     <!-- Zone annoncée aux lecteurs d'écran -->
                     <p class="visually-hidden" id="suivi-annonce" role="status" aria-live="polite"></p>
                 </div>
@@ -184,6 +187,15 @@
             <div class="container">
                 <h2>Annonces des compagnies maritimes</h2>
                 <div id="annonces-maritimes"></div>
+            </div>
+        </section>
+
+        <!-- Annuaire des sociétés maritimes -->
+        <section class="colis-tracking" id="maritimes-section" style="display:none;">
+            <div class="container">
+                <h2>Compagnies maritimes</h2>
+                <div id="maritimes-publiques"></div>
+                <div id="escales-publiques" style="margin-top:var(--espace-lg);"></div>
             </div>
         </section>
     </main>

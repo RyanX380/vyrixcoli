@@ -33,7 +33,10 @@ Puis ouvrir http://localhost:3000.
 | `EMAIL_ADMIN` | Destinataire des messages de contact (défaut : `EMAIL_EXPEDITEUR`). |
 | `VYR_URL_PUBLIQUE` | Adresse publique du site, utilisée dans les liens envoyés par e-mail (défaut : `http://localhost:<PORT>`). |
 | `VYR_ADMIN_EMAIL` | Adresse du compte administrateur : ce compte reçoit le droit d'admin au démarrage puis à chaque connexion (pratique sans accès shell à l'hébergeur). |
-| `PROXIES_DE_CONFIANCE` | IP des proxies autorisés à transmettre `X-Forwarded-For` (défaut : `127.0.0.1,::1` ; `aucun` ignore l'en-tête). |
+| `FEDAPAY_SECRET_KEY` | Clé secrète FedaPay. Sans elle, le paiement reste en mode démonstration. |
+| `FEDAPAY_API_BASE` | Adresse de l'API FedaPay (défaut : `https://sandbox-api.fedapay.com/v1`). |
+| `FEDAPAY_WEBHOOK_SECRET` | Secret de signature du webhook de paiement (HMAC-SHA256 du corps brut). |
+| `PROXIES_DE_CONFIANCE` | IP ou plages (CIDR) des proxies autorisés à transmettre `X-Forwarded-For` (défaut : `127.0.0.1,::1` ; `aucun` ignore l'en-tête). Sur Railway/Netlify, utiliser les plages privées de l'hébergeur : `127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10`. |
 | `VYR_BDD` | Chemin de la base SQLite (défaut : `serveur/donnees/vyrixcoli.db`). |
 | `VYR_FICHIERS` | Dossier des justificatifs téléversés (défaut : `serveur/donnees/fichiers`). Sur un hébergeur sans disque persistant, monter un volume et pointer ici. |
 

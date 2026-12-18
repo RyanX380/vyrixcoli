@@ -42,6 +42,10 @@ CREATE TABLE IF NOT EXISTS utilisateurs (
     ville         TEXT NOT NULL DEFAULT '',
     /* 1 = peut ouvrir l'administration du site */
     est_admin     INTEGER NOT NULL DEFAULT 0,
+    /* 1 = compte d'une société maritime (espace dédié).
+       Le rôle de base reste 'client' : aucun contrôle de rôle existant
+       n'est cassé, et le drapeau décide de l'espace affiché. */
+    est_maritime  INTEGER NOT NULL DEFAULT 0,
     /* hash bcrypt, jamais le mot de passe en clair */
     mot_de_passe  TEXT NOT NULL,
     actif         INTEGER NOT NULL DEFAULT 1,
@@ -209,6 +213,8 @@ CREATE TABLE IF NOT EXISTS paiements (
 CREATE TABLE IF NOT EXISTS sessions (
     jeton       TEXT PRIMARY KEY,
     user_id     TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    ip          TEXT,
+    navigateur  TEXT,
     expire_le   TEXT NOT NULL,
     cree_le     TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -231,6 +237,34 @@ CREATE TABLE IF NOT EXISTS devis (
     rep_le          TEXT
 );
 
+/* ---------- Sociétés maritimes ---------- */
+/* Annuaire public : nom, lignes desservies, escales, contact.
+   Renseigné depuis l'administration pour l'instant. */
+CREATE TABLE IF NOT EXISTS societes_maritimes (
+    id       TEXT PRIMARY KEY,
+    user_id  TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    nom      TEXT NOT NULL,
+    lignes   TEXT NOT NULL DEFAULT '',
+    escales  TEXT NOT NULL DEFAULT '',
+    contact  TEXT NOT NULL DEFAULT '',
+    site     TEXT NOT NULL DEFAULT '',
+    cree_le  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* ---------- Escales des navires ---------- */
+/* Calendrier public : navire, port, arrivée, départ. Renseigné depuis
+   l'administration pour l'instant. */
+CREATE TABLE IF NOT EXISTS escales_maritimes (
+    id      TEXT PRIMARY KEY,
+    societe TEXT NOT NULL DEFAULT '',
+    navire  TEXT NOT NULL DEFAULT '',
+    port    TEXT NOT NULL DEFAULT '',
+    arrivee TEXT,
+    depart  TEXT,
+    note    TEXT NOT NULL DEFAULT '',
+    cree_le TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 /* ---------- Annonces des compagnies maritimes ---------- */
 /* Publiées par l'administration pour l'instant (première version
    simple prévue au document de référence). type :
@@ -246,6 +280,17 @@ CREATE TABLE IF NOT EXISTS annonces_maritimes (
     message      TEXT NOT NULL DEFAULT '',
     date_annonce TEXT,
     cree_le      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+/* ---------- Journal des actions d'administration ---------- */
+/* Qui a fait quoi : vérification, suspension, export, etc. */
+CREATE TABLE IF NOT EXISTS journal_admin (
+    id       TEXT PRIMARY KEY,
+    admin_id TEXT REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    action   TEXT NOT NULL,
+    cible    TEXT NOT NULL DEFAULT '',
+    details  TEXT NOT NULL DEFAULT '',
+    cree_le  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 /* ---------- Réglages du site ---------- */
@@ -265,6 +310,7 @@ CREATE INDEX IF NOT EXISTS idx_notifs_user          ON notifications(user_id, cr
 CREATE INDEX IF NOT EXISTS idx_sessions_user        ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_devis_dossier        ON devis(dossier_id, cree_le);
 CREATE INDEX IF NOT EXISTS idx_annonces_port        ON annonces_maritimes(port, cree_le);
+CREATE INDEX IF NOT EXISTS idx_journal_admin        ON journal_admin(cree_le);
 `);
 
 /* ============================================================
@@ -323,6 +369,45 @@ CREATE INDEX IF NOT EXISTS idx_annonces_port        ON annonces_maritimes(port, 
     ajouterColonne('adresse', "ALTER TABLE utilisateurs ADD COLUMN adresse TEXT NOT NULL DEFAULT ''");
     ajouterColonne('ville', "ALTER TABLE utilisateurs ADD COLUMN ville TEXT NOT NULL DEFAULT ''");
     ajouterColonne('est_admin', 'ALTER TABLE utilisateurs ADD COLUMN est_admin INTEGER NOT NULL DEFAULT 0');
+    ajouterColonne('est_maritime', 'ALTER TABLE utilisateurs ADD COLUMN est_maritime INTEGER NOT NULL DEFAULT 0');
+})();
+
+/* Adresse IP et navigateur des sessions : servent à repérer une
+   connexion depuis une nouvelle adresse. */
+(function migrerSessions() {
+    let colonnes = [];
+    try {
+        colonnes = db.prepare('PRAGMA table_info(sessions)').all().map(c => c.name);
+    } catch (e) {
+        colonnes = [];
+    }
+    function ajouter(nom, sql) {
+        if (colonnes.length && colonnes.indexOf(nom) >= 0) return;
+        try {
+            db.exec(sql);
+        } catch (e) {
+            if (!/duplicate column/i.test(String(e.message))) throw e;
+        }
+    }
+    ajouter('ip', 'ALTER TABLE sessions ADD COLUMN ip TEXT');
+    ajouter('navigateur', 'ALTER TABLE sessions ADD COLUMN navigateur TEXT');
+})();
+
+/* Lien entre une société maritime et son compte de connexion. */
+(function migrerSocietesMaritimes() {
+    let colonnes = [];
+    try {
+        colonnes = db.prepare('PRAGMA table_info(societes_maritimes)').all().map(c => c.name);
+    } catch (e) {
+        colonnes = [];
+    }
+    if (colonnes.length && colonnes.indexOf('user_id') < 0) {
+        try {
+            db.exec('ALTER TABLE societes_maritimes ADD COLUMN user_id TEXT');
+        } catch (e) {
+            if (!/duplicate column/i.test(String(e.message))) throw e;
+        }
+    }
 })();
 
 /* ============================================================

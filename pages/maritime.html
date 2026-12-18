@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <!-- Applique le thème avant le premier rendu (évite un flash clair). -->
+    <script>try{var t=localStorage.getItem('vyr-theme');if(t==='sombre'||(!t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.setAttribute('data-theme','sombre');}}catch(e){}</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espace maritime — VyRixcoli</title>
+    <link rel="icon" type="image/svg+xml" href="../images/favicon.svg">
+    <link rel="apple-touch-icon" href="../images/apple-touch-icon.png">
+    <link rel="stylesheet" href="../css/polices.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/saisons.css">
+    <!-- VYR:SEO page privée : rien à faire indexer -->
+    <meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+
+    <nav class="main-nav">
+        <a href="../index.html" class="logo"><img src="../images/logo-orbite.svg" alt="" width="30" height="30"><span class="logo-texte">Vy<span class="logo-accent">Rix</span>coli</span></a>
+        <button class="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+        <ul class="nav-links"><!-- généré par auth.js --></ul>
+    </nav>
+
+    <header class="page-header">
+        <div class="container">
+            <h1>Espace maritime</h1>
+            <p>Vos annonces, vos escales et les informations de votre société.</p>
+        </div>
+    </header>
+
+    <main>
+        <section class="how-it-works">
+            <div class="container" id="contenu-maritime"></div>
+        </section>
+    </main>
+
+    <footer class="main-footer">
+        <div class="container">
+            <p class="footer-copyright">© 2026 VyRixcoli • Tous droits réservés • UEMOA</p>
+        </div>
+    </footer>
+
+    <script src="../js/config.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/theme.js" defer></script>
+    <script src="../js/auth.js" defer></script>
+    <script src="../js/notifications.js" defer></script>
+    <script src="../js/routage.js" defer></script>
+    <script src="../js/script.js" defer></script>
+    <script src="../js/maritime.js" defer></script>
+    <script src="../js/saisons.js" defer></script>
+</body>
+</html>

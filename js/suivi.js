@@ -38,6 +38,11 @@
             const el = document.getElementById(id);
             if (el) el.style.display = oui ? '' : 'none';
         }
+        function echapperHtml(v) {
+            return String(v === null || v === undefined ? '' : v)
+                .replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
         function frDate(s) {
             /* La date peut arriver avec une heure (« 2026-12-25T07:15:08 ») :
                on ne garde que le jour, sinon Date.parse échoue. */
@@ -431,6 +436,22 @@
                 demarrerCompte(d.datePrevueDebut, d.datePrevueFin, false);
             }
 
+            /* Réponse automatique « où est mon colis ? » : la dernière
+               annonce publiée pour le port de destination du dossier. */
+            (async function annonceDuPort() {
+                const zoneAnnonce = document.getElementById('annonces-dossier');
+                if (!zoneAnnonce || !Api.listerAnnonces) return;
+                zoneAnnonce.innerHTML = '';
+                try {
+                    const annonces = await Api.listerAnnonces(colis.paysDestination);
+                    if (!annonces.length) return;
+                    const a = annonces[0];
+                    zoneAnnonce.innerHTML = '<div class="alerte alerte-info"><span>' +
+                        '<strong>Info port de destination :</strong> ' + echapperHtml(a.message) +
+                        ' <span style="opacity:.8;">(' + echapperHtml(a.societe) + ')</span></span></div>';
+                } catch (e) { /* informatif */ }
+            })();
+
             const zone = document.getElementById('tracking-result-page');
             if (zone) zone.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             annoncer('Colis ' + d.numero + ' : ' + libelleStatut(d.statut).toLowerCase() +
@@ -445,10 +466,7 @@
         (async function chargerAnnoncesMaritimes() {
             const zone = document.getElementById('annonces-maritimes');
             if (!zone || !Api.listerAnnonces) return;
-            function echapper(v) {
-                return String(v === null || v === undefined ? '' : v)
-                    .replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-            }
+            const echapper = echapperHtml;
             const LIBELLES = { arrivee: 'Arrivée', incident: 'Incident', disponibilite: 'Conteneur disponible' };
             try {
                 const liste = await Api.listerAnnonces();
@@ -465,6 +483,50 @@
                         '<div style="font-size:.9rem; margin-top:4px;">' + echapper(a.message) + '</div>' +
                     '</div>').join('');
             } catch (e) { /* bloc informatif : une erreur ne bloque pas la page */ }
+        })();
+
+        /* Annuaire des sociétés maritimes (lignes, escales, contact) et
+           calendrier des prochaines escales des navires. */
+        (async function chargerMaritimesPubliques() {
+            const zone = document.getElementById('maritimes-publiques');
+            const zoneEscales = document.getElementById('escales-publiques');
+            if (!zone || !Api.listerMaritimes) return;
+            try {
+                const resultats = await Promise.all([
+                    Api.listerMaritimes(),
+                    Api.listerEscales ? Api.listerEscales() : []
+                ]);
+                const liste = resultats[0];
+                const escales = resultats[1];
+                if (!liste.length && !escales.length) return;
+
+                const section = document.getElementById('maritimes-section');
+                if (section) section.style.display = '';
+
+                zone.innerHTML = liste.map(function (s) {
+                    return '<div style="padding:var(--espace-md); border:1px solid var(--bordure); border-radius:var(--rayon-md); margin-bottom:var(--espace-sm);">' +
+                        '<strong>' + echapperHtml(s.nom) + '</strong>' +
+                        (s.lignes ? '<div style="font-size:.9rem;">Lignes : ' + echapperHtml(s.lignes) + '</div>' : '') +
+                        (s.escales ? '<div style="font-size:.9rem;">Escales : ' + echapperHtml(s.escales) + '</div>' : '') +
+                        (s.contact ? '<div style="font-size:.85rem; color:var(--gris-clair);">Contact : ' + echapperHtml(s.contact) + '</div>' : '') +
+                    '</div>';
+                }).join('');
+
+                if (zoneEscales) {
+                    zoneEscales.innerHTML = escales.length
+                        ? '<h3 style="font-size:1rem; margin:0 0 var(--espace-sm);">Prochaines escales</h3>' +
+                          escales.slice(0, 6).map(function (e) {
+                              return '<div style="display:flex; justify-content:space-between; gap:var(--espace-sm); padding:var(--espace-sm); border:1px solid var(--bordure); border-radius:var(--rayon-md); margin-bottom:var(--espace-sm); font-size:.9rem;">' +
+                                  '<span><strong>' + echapperHtml(e.navire || e.societe) + '</strong>' +
+                                      (e.port ? ' · ' + echapperHtml(e.port) : '') + '</span>' +
+                                  '<span style="color:var(--gris-clair);">' +
+                                      (e.arrivee ? 'Arrivée ' + echapperHtml(e.arrivee) : '') +
+                                      (e.depart ? ' → ' + echapperHtml(e.depart) : '') + '</span>' +
+                              '</div>';
+                          }).join('')
+                        : '';
+                }
+            } catch (e) { /* bloc informatif */ }
         })();
 
         /* Lien direct depuis un dossier (?dossier=…) : afficher tout de

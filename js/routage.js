@@ -63,6 +63,18 @@ const Routage = (function () {
             return false;
         }
 
+        // Espace maritime : un compte de société maritime n'ouvre que
+        // ses pages (son rôle de base reste « client »).
+        if (u.estMaritime) {
+            const pagesMaritime = ['maritime.html', 'compte.html',
+                'notifications.html', 'messagerie.html'];
+            if (!pagesMaritime.includes(page)) {
+                window.location.href = VYR.prefixe() + 'maritime.html';
+                return false;
+            }
+            return true;
+        }
+
         // Rôle requis
         if (u.role === 'client' && !PAGES_CLIENT.includes(page)) {
             window.location.href = VYR.prefixe() + 'acces-refuse.html';

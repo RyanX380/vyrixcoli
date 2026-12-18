@@ -67,13 +67,14 @@ function purger() {
     executer("DELETE FROM sessions WHERE expire_le < datetime('now')");
 }
 
-function creer(userId) {
+function creer(userId, ip, navigateur) {
     purger();
     const jeton = crypto.randomBytes(32).toString('hex');
     const jours = config.dureeSessionJours;
     executer(
-        "INSERT INTO sessions (jeton, user_id, expire_le) VALUES (?, ?, datetime('now', ?))",
-        jeton, userId, '+' + jours + ' days'
+        `INSERT INTO sessions (jeton, user_id, ip, navigateur, expire_le)
+         VALUES (?, ?, ?, ?, datetime('now', ?))`,
+        jeton, userId, ip || null, navigateur || null, '+' + jours + ' days'
     );
     return jeton;
 }

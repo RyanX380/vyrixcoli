@@ -56,6 +56,7 @@ function profil(u) {
         adresse: u.adresse || '',
         ville: u.ville || '',
         estAdmin: !!u.est_admin,
+        estMaritime: !!u.est_maritime,
         creeLe: u.cree_le
     };
 }

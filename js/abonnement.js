@@ -279,6 +279,41 @@
             contenu.appendChild(hist);
         }
 
+        /* ---------- Offres provisoires ----------
+           Affichées telles quelles en attendant les tarifs définitifs.
+           Aucun bouton de paiement : ce n'est pas encore actif. */
+        function afficherOffres(ab) {
+            const offres = CONFIG.OFFRES_ABONNEMENT || [];
+            if (!offres.length) return;
+
+            const bloc = document.createElement('div');
+            bloc.style.cssText = 'margin-bottom:var(--espace-xl);';
+            bloc.innerHTML =
+                '<p style="text-align:center; color:var(--gris-clair); font-size:.9rem; margin-bottom:var(--espace-md);">' +
+                    'Offres provisoires, à confirmer - aucun paiement n\'est demandé pour l\'instant.' +
+                '</p>' +
+                '<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:var(--espace-md);">' +
+                offres.map(function (o) {
+                    const actuelle = ab && o.prix !== null &&
+                        Number(o.prix) === (CONFIG.PRIX_ABONNEMENT_MENSUEL || 0);
+                    return '<div class="form-card" style="max-width:none; margin:0; text-align:left;' +
+                            (actuelle ? ' border:2px solid var(--lien);' : '') + '">' +
+                        '<h3 style="font-size:1rem; margin-top:0;">' + o.nom +
+                            (actuelle ? ' <span class="badge transit">actuelle</span>' : '') + '</h3>' +
+                        '<p style="font-size:1.35rem; font-weight:700; color:var(--lien); margin:0 0 var(--espace-sm);">' +
+                            (o.prix === null
+                                ? 'Sur devis'
+                                : (o.prix === 0 ? 'Gratuit' : Number(o.prix).toLocaleString('fr-FR') + ' ' + CONFIG.DEVISE)) +
+                            '<span style="font-size:.8rem; font-weight:400; color:var(--gris-clair);"> ' + o.periode + '</span></p>' +
+                        '<ul style="margin:0; padding-left:1.1rem; font-size:.85rem; color:var(--texte);">' +
+                            (o.avantages || []).map(function (a) { return '<li>' + a + '</li>'; }).join('') +
+                        '</ul>' +
+                    '</div>';
+                }).join('') +
+                '</div>';
+            contenu.appendChild(bloc);
+        }
+
         /* ---------- Initialisation ---------- */
         async function initialiser() {
             contenu.innerHTML = '';
@@ -286,6 +321,7 @@
             const ab = await chargerStatut();
             if (!ab) return;
             afficherStatut(ab);
+            afficherOffres(ab);
 
             /* Paiement laissé de côté : accès libre pendant la période
                décidée par le serveur (voir ACCES_GRATUIT_JUSQU_AU). */

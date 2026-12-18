@@ -19,6 +19,9 @@ fs.mkdirSync(TMP, { recursive: true });
 process.env.VYR_BDD = path.join(TMP, 'bdd.db');
 process.env.SECRET_SESSION = 'secret-de-test-0123456789abcdefghijklmnop';
 process.env.NODE_ENV = 'test';
+/* Le proxy local est reconnu par un BLOC CIDR (et non une IP exacte) :
+   toute la suite prouve ainsi que la correspondance de plage marche. */
+process.env.PROXIES_DE_CONFIANCE = '127.0.0.1/32';
 
 const app = require('../server');
 const limite = require('../limite');
@@ -218,6 +221,58 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
         JSON.stringify(etat.regles.connexion));
     limite.reinitialiser();
     verifier('la réinitialisation vide les compteurs', limite.etat().adressesSuivies === 0);
+
+    console.log('\n=== 8. ANTI-CSRF (ORIGINE) ===\n');
+
+    const origineEtrangere = await client(base, '10.0.0.20').post(
+        '/api/inscription',
+        { role: 'client', nom: 'X', email: 'csrf@t.sn', motDePasse: 'motdepasse123' },
+        { Origin: 'https://site-malveillant.test' }
+    );
+    verifier('une écriture depuis un autre site est refusée', origineEtrangere.status === 403,
+        'statut ' + origineEtrangere.status);
+
+    const hote = new URL(base).host;
+    const origineLocale = await client(base, '10.0.0.20').post(
+        '/api/inscription',
+        { role: 'client', nom: 'X', email: 'csrf-ok@t.sn', motDePasse: 'motdepasse123' },
+        { Origin: 'http://' + hote }
+    );
+    verifier('une écriture depuis notre site est acceptée', origineLocale.status === 201,
+        'statut ' + origineLocale.status);
+
+    const lectureEtrangere = await client(base, '10.0.0.20').get('/api/regimes',
+        { Origin: 'https://site-malveillant.test' });
+    verifier('la lecture reste ouverte', lectureEtrangere.status === 200,
+        'statut ' + lectureEtrangere.status);
+
+    console.log('\n=== 9. ALERTE DE CONNEXION SUSPECTE ===\n');
+
+    const compteAlerte = await client(base, '10.2.0.1').post('/api/inscription', {
+        role: 'client', nom: 'Alerte', email: 'alerte@t.sn', motDePasse: 'motdepasse123'
+    });
+    verifier('compte créé', compteAlerte.status === 201, 'statut ' + compteAlerte.status);
+    const idAlerte = compteAlerte.body.utilisateur.id;
+    const nbAlertes = () => un(
+        "SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND type = 'connexion'",
+        idAlerte).n;
+
+    const connexion1 = await client(base, '10.2.0.1').post('/api/connexion',
+        { email: 'alerte@t.sn', motDePasse: 'motdepasse123' });
+    verifier('connexion depuis l\'adresse habituelle', connexion1.status === 200);
+    verifier('aucune alerte pour l\'adresse habituelle', nbAlertes() === 0, String(nbAlertes()));
+
+    const connexion2 = await client(base, '10.2.0.2').post('/api/connexion',
+        { email: 'alerte@t.sn', motDePasse: 'motdepasse123' });
+    verifier('connexion depuis une autre adresse', connexion2.status === 200, 'statut ' + connexion2.status);
+    verifier('alerte créée pour la nouvelle adresse', nbAlertes() === 1, String(nbAlertes()));
+
+    await client(base, '10.2.0.2').post('/api/connexion',
+        { email: 'alerte@t.sn', motDePasse: 'motdepasse123' });
+    verifier('pas de doublon pour une adresse déjà vue', nbAlertes() === 1, String(nbAlertes()));
+
+    verifier('l\'adresse est enregistrée sur la session',
+        !!un("SELECT jeton FROM sessions WHERE user_id = ? AND ip = '10.2.0.2'", idAlerte));
 
     console.log('\n=== BILAN ===');
     console.log('  ' + reussis + ' reussis, ' + echecs + ' echec(s)');

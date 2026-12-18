@@ -51,7 +51,9 @@ app.use((req, res, next) => {
         'X-Content-Type-Options': 'nosniff',
         'X-Frame-Options': 'DENY',
         'Referrer-Policy': 'strict-origin-when-cross-origin',
-        'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'
+        'Permissions-Policy': 'geolocation=(), microphone=(), camera=()',
+        /* Isole notre fenêtre d'une page ouverte par un lien entrant. */
+        'Cross-Origin-Opener-Policy': 'same-origin'
     });
     if (config.cookieSecur) {
         /* HSTS : à n'activer qu'une fois le HTTPS réellement en place,
@@ -61,7 +63,36 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use(express.json({ limit: '1mb' }));
+/* On garde aussi le corps brut : la signature du webhook de paiement
+   porte sur les octets exacts reçus, pas sur le JSON re-sérialisé. */
+app.use(express.json({
+    limit: '1mb',
+    verify: (req, res, tampon) => { req.rawBody = tampon; }
+}));
+
+/* ------------------------------------------------------------
+   Anti-CSRF (défense en profondeur)
+   ------------------------------------------------------------
+   Le cookie est déjà SameSite=Lax, ce qui bloque les écritures
+   depuis un autre site. On vérifie en plus que l'écriture vient de
+   notre propre origine quand le navigateur l'annonce : un site
+   étranger ne peut pas faire agir un utilisateur connecté.
+   Les appels sans Origin (webhooks, tests, outils serveur) restent
+   acceptés : ce ne sont pas des requêtes de navigateur. */
+app.use((req, res, next) => {
+    const methodes = ['POST', 'PUT', 'PATCH', 'DELETE'];
+    if (methodes.indexOf(req.method) === -1 || !req.path.startsWith('/api/')) return next();
+
+    const origine = req.headers.origin;
+    if (!origine) return next();
+
+    let hote = null;
+    try { hote = new URL(origine).host; } catch (e) { hote = null; }
+    if (!hote || hote !== req.headers.host) {
+        return res.status(403).json({ erreur: 'Origine non autorisée.' });
+    }
+    next();
+});
 
 /* ------------------------------------------------------------
    Journalisation : une ligne par requête, avec son temps.
@@ -87,6 +118,9 @@ app.use('/api', require('./routes/auth'));
 app.use('/api', require('./routes/suivi'));
 app.use('/api', require('./routes/regimes'));
 app.use('/api', require('./routes/annonces').router);
+/* Webhooks : sans session, la signature fait foi. Montés avant les
+   routeurs qui exigent une session sur tout /api. */
+app.use('/api', require('./routes/webhooks'));
 /* Contact est public, et l'administration a sa propre garde : les
    deux passent AVANT le routeur des dossiers, qui exige une session
    sur tout ce qu'il traverse. */
@@ -95,6 +129,8 @@ app.use('/api', require('./routes/dossiers'));
 app.use('/api', require('./routes/documents').router);
 app.use('/api', require('./routes/messagerie'));
 app.use('/api', require('./routes/paiement'));
+/* Monté sur /api/maritime : sa garde ne s'applique qu'à cet espace. */
+app.use('/api/maritime', require('./routes/maritime'));
 /* En dernier : son middleware s'applique à tout ce qui le traverse,
    il ne doit donc pas passer devant les autres routeurs. */
 app.use('/api', require('./routes/admin'));

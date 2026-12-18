@@ -95,10 +95,31 @@ function fenetre(map, cle, duree, maintenant) {
 
    Derrière un proxy sur la même machine (cas par défaut), l'en-tête
    fait foi : c'est lui qui porte l'adresse réelle du visiteur. */
+/* L'adresse appartient-elle au bloc IPv4 « a.b.c.d/nn » ? */
+function dansBlocIPv4(adresse, bloc) {
+    const morceaux = String(bloc || '').split('/');
+    const base = morceaux[0];
+    const bits = Number(morceaux[1]);
+    if (!/^\d+\.\d+\.\d+\.\d+$/.test(adresse) ||
+        !/^\d+\.\d+\.\d+\.\d+$/.test(base) ||
+        !(bits >= 0 && bits <= 32)) return false;
+
+    const enNombre = (ip) => ip.split('.').reduce((n, o) => (n * 256) + Number(o), 0) >>> 0;
+    if (bits === 0) return true;
+    const masque = (0xFFFFFFFF << (32 - bits)) >>> 0;
+    return (enNombre(adresse) & masque) === (enNombre(base) & masque);
+}
+
 function proxieDeConfiance(adresse) {
     if (!adresse) return false;
     const a = String(adresse).replace(/^::ffff:/i, '');
-    return config.proxiesDeConfiance.has(a);
+    if (config.proxiesDeConfiance.has(a)) return true;
+    /* Un bloc CIDR (ex. 10.0.0.0/8) couvre le réseau privé d'un hébergeur
+       dont les adresses changent d'un déploiement à l'autre. */
+    for (const entree of config.proxiesDeConfiance) {
+        if (entree.indexOf('/') >= 0 && dansBlocIPv4(a, entree)) return true;
+    }
+    return false;
 }
 
 function adresseIP(req) {
@@ -219,4 +240,4 @@ function reinitialiser() {
     parCible.clear();
 }
 
-module.exports = { autorise, noter, noterEchec, noterSucces, middleware, etat, reinitialiser, REGLES };
+module.exports = { autorise, noter, noterEchec, noterSucces, middleware, etat, reinitialiser, REGLES, adresseIP };
