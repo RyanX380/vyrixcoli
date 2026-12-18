@@ -94,6 +94,14 @@
                                 <option value="express">Transporteur express</option>
                             </select>
                         </label>
+                        <label>
+                            Régime douanier
+                            <select id="regime-simulateur" class="form-select">
+                                <option value="IM4">IM4 - Mise à la consommation (le plus courant)</option>
+                            </select>
+                            <span class="aide-champ">Pour les autres régimes, les droits peuvent être suspendus ou différents.</span>
+                        </label>
+                        <div id="regime-message" class="alerte alerte-info" style="display:none;"></div>
                         <div class="alerte alerte-warning">
                             Le calcul automatique est suspendu : les prélèvements communautaires
                             (PCS, PC, PUA, PC-AES) sont en cours de vérification auprès de la Douane.

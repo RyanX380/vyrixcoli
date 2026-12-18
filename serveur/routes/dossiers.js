@@ -26,6 +26,8 @@ const { tout, un, executer, transaction } = require('../db');
 const sessions = require('../sessions');
 const C = require('../convertir');
 const estimation = require('../estimation');
+const regimes = require('../regimes');
+const pieces = require('../pieces');
 const { creerNotification } = require('./documents');
 const messagerie = require('./messagerie');
 
@@ -139,6 +141,14 @@ router.post('/dossiers', (req, res) => {
     if (colis.dateCommande && !estimation.dateValide(colis.dateCommande)) {
         return res.status(400).json({ erreur: 'Date de commande invalide.' });
     }
+    /* Intention du client (jamais un code) : elle préremplit le régime
+       que le transitaire confirmera. Défaut : « je la garde » (IM4). */
+    const intention = colis.intention || d.intention || regimes.INTENTION_DEFAUT;
+    if (!regimes.intentionParId(intention)) {
+        return res.status(400).json({ erreur: 'Intention inconnue.' });
+    }
+    colis.intention = intention;
+    const regimePropose = regimes.intentionVersRegime(intention);
     let dateDebut = null;
     let dateFin = null;
     if (colis.paysOrigine && colis.paysDestination) {
@@ -155,14 +165,15 @@ router.post('/dossiers', (req, res) => {
 
     executer(
         `INSERT INTO dossiers (id, numero, client_id, transitaire_id, colis, coordonnees,
-                               historique, statut, date_prevue_debut, date_prevue_fin)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                               historique, statut, date_prevue_debut, date_prevue_fin, regime)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         id, nouveauNumero(), u.id, transitaireId,
         JSON.stringify(colis),
         JSON.stringify(d.coordonnees || {}),
         JSON.stringify([{ date: new Date().toISOString(), auteur: 'client', texte: 'Dossier créé' }]),
         statut,
-        dateDebut, dateFin
+        dateDebut, dateFin,
+        regimePropose
     );
 
     const documents = Array.isArray(d.documents) ? d.documents : [];
@@ -269,6 +280,216 @@ router.patch('/dossiers/:id', (req, res) => {
     executer('UPDATE dossiers SET ' + champs.join(', ') + ' WHERE id = ?', ...valeurs, d.id);
 
     res.json({ dossier: C.dossierDepuisLigneAvecDocuments(un('SELECT * FROM dossiers WHERE id = ?', d.id)) });
+});
+
+/* ------------------------------------------------------------
+   POST /api/dossiers/:id/regime
+   { code } : le transitaire EN CHARGE du dossier confirme le régime.
+   Le client propose une intention, jamais un code : une erreur de
+   code coûte cher, la responsabilité revient au professionnel.
+   ------------------------------------------------------------ */
+router.post('/dossiers/:id/regime', (req, res) => {
+    const r = dossierDe(req, req.params.id);
+    if (r.erreur) return res.status(r.erreur.code).json({ erreur: r.erreur.message });
+
+    const d = r.dossier;
+    const u = req.utilisateur;
+    if (u.role !== 'transitaire' || d.transitaire_id !== u.id) {
+        return res.status(403).json({
+            erreur: 'Seul le transitaire en charge du dossier fixe le régime douanier.'
+        });
+    }
+
+    const code = String((req.body || {}).code || '').toUpperCase();
+    const regime = regimes.parCode(code);
+    if (!regime) {
+        return res.status(400).json({ erreur: 'Régime douanier inconnu : ' + code });
+    }
+
+    /* Historique en ajout seulement : on part de ce qui est en base. */
+    let historique;
+    try { historique = JSON.parse(d.historique || '[]'); } catch (e) { historique = []; }
+    const maintenant = new Date().toISOString();
+    historique.push({
+        date: maintenant,
+        auteur: 'transitaire',
+        texte: 'Régime ' + regime.code + ' confirmé (' + regime.nom + ')'
+    });
+
+    executer(
+        `UPDATE dossiers
+            SET regime = ?, regime_confirme_le = ?, historique = ?, maj_le = ?
+          WHERE id = ?`,
+        regime.code, maintenant, JSON.stringify(historique), maintenant, d.id
+    );
+
+    /* Le client est prévenu avec l'explication en mots simples. */
+    creerNotification(
+        d.client_id,
+        'regime',
+        'Régime douanier confirmé : ' + regime.code + ' - ' + regime.nom +
+            '. ' + regime.explication,
+        'dossier.html?id=' + d.id
+    );
+
+    res.json({
+        dossier: C.dossierDepuisLigneAvecDocuments(un('SELECT * FROM dossiers WHERE id = ?', d.id))
+    });
+});
+
+/* ------------------------------------------------------------
+   DEVIS
+   ------------------------------------------------------------
+   Le transitaire en charge chiffre les prestations, le client du
+   dossier accepte ou refuse. Aucun argent ne circule ici : le
+   paiement Mobile Money viendra dans une phase séparée.
+   ------------------------------------------------------------ */
+
+function ajouterHistorique(dossier, auteur, texte) {
+    let historique;
+    try { historique = JSON.parse(dossier.historique || '[]'); } catch (e) { historique = []; }
+    const maintenant = new Date().toISOString();
+    historique.push({ date: maintenant, auteur: auteur, texte: texte });
+    executer('UPDATE dossiers SET historique = ?, maj_le = ? WHERE id = ?',
+        JSON.stringify(historique), maintenant, dossier.id);
+}
+
+/* POST /api/dossiers/:id/devis
+   { lignes: [{ libelle, montant }], valideJours } */
+router.post('/dossiers/:id/devis', (req, res) => {
+    const r = dossierDe(req, req.params.id);
+    if (r.erreur) return res.status(r.erreur.code).json({ erreur: r.erreur.message });
+
+    const d = r.dossier;
+    const u = req.utilisateur;
+    if (u.role !== 'transitaire' || d.transitaire_id !== u.id) {
+        return res.status(403).json({ erreur: 'Seul le transitaire en charge du dossier établit un devis.' });
+    }
+
+    const corps = req.body || {};
+    const lignes = Array.isArray(corps.lignes) ? corps.lignes : [];
+    const propres = [];
+    for (const l of lignes) {
+        const libelle = String((l || {}).libelle || '').trim().slice(0, 120);
+        const montant = Number((l || {}).montant);
+        if (!libelle || !Number.isFinite(montant) || montant <= 0) {
+            return res.status(400).json({ erreur: 'Chaque ligne doit avoir un libellé et un montant positif.' });
+        }
+        propres.push({ libelle, montant: Math.round(montant) });
+    }
+    if (!propres.length) {
+        return res.status(400).json({ erreur: 'Ajoutez au moins une ligne au devis.' });
+    }
+
+    /* Le total est calculé ICI, jamais accepté du client. */
+    const total = propres.reduce((s, l) => s + l.montant, 0);
+    const jours = Math.max(1, Math.min(30, Number(corps.valideJours) || 7));
+    const valideJusquAu = new Date(Date.now() + jours * 86400000).toISOString().slice(0, 10);
+    const id = nouvelId('dev');
+
+    transaction(() => {
+        /* Un seul devis actif par dossier : l'ancien est annulé. */
+        executer("UPDATE devis SET statut = 'annule' WHERE dossier_id = ? AND statut = 'envoye'", d.id);
+        executer(
+            `INSERT INTO devis (id, dossier_id, transitaire_id, lignes, total, devise, statut, valide_jusqu_au)
+             VALUES (?, ?, ?, ?, ?, ?, 'envoye', ?)`,
+            id, d.id, u.id, JSON.stringify(propres), total, config.devise, valideJusquAu
+        );
+        ajouterHistorique(d, 'transitaire',
+            'Devis envoyé : ' + total.toLocaleString('fr-FR') + ' ' + config.devise);
+    });
+
+    creerNotification(
+        d.client_id, 'devis',
+        'Votre transitaire a envoyé un devis de ' + total.toLocaleString('fr-FR') + ' ' +
+            config.devise + '. Consultez votre dossier pour l\'accepter ou le refuser.',
+        'dossier.html?id=' + d.id
+    );
+
+    res.status(201).json({ devis: C.devisDepuisLigne(un('SELECT * FROM devis WHERE id = ?', id)) });
+});
+
+/* GET /api/dossiers/:id/devis */
+router.get('/dossiers/:id/devis', (req, res) => {
+    const r = dossierDe(req, req.params.id);
+    if (r.erreur) return res.status(r.erreur.code).json({ erreur: r.erreur.message });
+    res.json({
+        devis: tout('SELECT * FROM devis WHERE dossier_id = ? ORDER BY cree_le DESC', r.dossier.id)
+            .map(C.devisDepuisLigne)
+    });
+});
+
+/* POST /api/devis/:id/reponse   { accepter: true|false } */
+router.post('/devis/:id/reponse', (req, res) => {
+    const dv = un('SELECT * FROM devis WHERE id = ?', req.params.id);
+    if (!dv) return res.status(404).json({ erreur: 'Devis introuvable.' });
+
+    const dossier = un('SELECT * FROM dossiers WHERE id = ?', dv.dossier_id);
+    if (!dossier || dossier.client_id !== req.utilisateur.id) {
+        return res.status(403).json({ erreur: 'Seul le client du dossier répond au devis.' });
+    }
+    if (dv.statut !== 'envoye') {
+        return res.status(400).json({ erreur: 'Ce devis a déjà été traité.' });
+    }
+    if (dv.valide_jusqu_au && dv.valide_jusqu_au < new Date().toISOString().slice(0, 10)) {
+        executer("UPDATE devis SET statut = 'expire' WHERE id = ?", dv.id);
+        return res.status(400).json({ erreur: 'Ce devis a expiré.' });
+    }
+
+    const accepter = !!(req.body || {}).accepter;
+    const statut = accepter ? 'accepte' : 'refuse';
+    transaction(() => {
+        executer('UPDATE devis SET statut = ?, rep_le = ? WHERE id = ?',
+            statut, new Date().toISOString(), dv.id);
+        ajouterHistorique(dossier, 'client',
+            'Devis ' + (accepter ? 'accepté' : 'refusé') + ' : ' +
+                Number(dv.total).toLocaleString('fr-FR') + ' ' + dv.devise);
+    });
+
+    creerNotification(
+        dv.transitaire_id, 'devis',
+        'Le client a ' + (accepter ? 'accepté' : 'refusé') + ' votre devis de ' +
+            Number(dv.total).toLocaleString('fr-FR') + ' ' + dv.devise + '.',
+        'dossiers-recus.html'
+    );
+
+    res.json({ ok: true, statut });
+});
+
+/* ------------------------------------------------------------
+   POST /api/dossiers/:id/rappel-pieces
+   Le transitaire en charge réclame au client les pièces exigées
+   qui manquent (liste calculée côté serveur).
+   ------------------------------------------------------------ */
+router.post('/dossiers/:id/rappel-pieces', (req, res) => {
+    const r = dossierDe(req, req.params.id);
+    if (r.erreur) return res.status(r.erreur.code).json({ erreur: r.erreur.message });
+
+    const d = r.dossier;
+    const u = req.utilisateur;
+    if (u.role !== 'transitaire' || d.transitaire_id !== u.id) {
+        return res.status(403).json({ erreur: 'Seul le transitaire en charge du dossier réclame les pièces.' });
+    }
+
+    let colis;
+    try { colis = JSON.parse(d.colis || '{}'); } catch (e) { colis = {}; }
+    const documents = tout('SELECT type FROM documents WHERE dossier_id = ?', d.id);
+    const manquantes = pieces.manquantes(colis.type, documents);
+
+    if (!manquantes.length) {
+        return res.status(400).json({ erreur: 'Toutes les pièces exigées sont déjà présentes.' });
+    }
+
+    const noms = manquantes.map(p => p.nom);
+    ajouterHistorique(d, 'transitaire', 'Rappel des pièces manquantes : ' + noms.join(', '));
+    creerNotification(
+        d.client_id, 'documents',
+        'Pièces manquantes pour votre dossier : ' + noms.join(', ') +
+            '. Ajoutez-les depuis votre dossier.',
+        'dossier.html?id=' + d.id
+    );
+
+    res.json({ ok: true, manquantes: noms });
 });
 
 /* ------------------------------------------------------------

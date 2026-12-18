@@ -34,6 +34,10 @@ function dossierDepuisLigne(r) {
            null = dossier sans pays complets : pas d'estimation. */
         datePrevueDebut: r.date_prevue_debut || null,
         datePrevueFin: r.date_prevue_fin || null,
+        /* Régime douanier : proposé selon l'intention du client,
+           confirmé par le transitaire (regimeConfirmeLe non nul). */
+        regime: r.regime || null,
+        regimeConfirmeLe: r.regime_confirme_le || null,
         creeLe: r.cree_le,
         majLe: r.maj_le
     };
@@ -79,6 +83,24 @@ function demandeDepuisLigne(r) {
     };
 }
 
+/* ---------- Devis ---------- */
+
+function devisDepuisLigne(r) {
+    if (!r) return null;
+    return {
+        id: r.id,
+        dossierId: r.dossier_id,
+        transitaireId: r.transitaire_id,
+        lignes: json(r.lignes, []),
+        total: r.total,
+        devise: r.devise,
+        statut: r.statut,
+        valideJusquAu: r.valide_jusqu_au || null,
+        creeLe: r.cree_le,
+        repLe: r.rep_le || null
+    };
+}
+
 /* ---------- Utilitaires ---------- */
 
 function json(texte, defaut) {
@@ -97,5 +119,6 @@ module.exports = {
     dossierDepuisLigneAvecDocuments,
     documentDepuisLigne,
     demandeDepuisLigne,
+    devisDepuisLigne,
     json
 };

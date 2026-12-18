@@ -440,6 +440,33 @@
                     : '') + '.');
         }
 
+        /* Annonces des compagnies maritimes (arrivée, incident,
+           conteneur disponible) : publiées depuis l'administration. */
+        (async function chargerAnnoncesMaritimes() {
+            const zone = document.getElementById('annonces-maritimes');
+            if (!zone || !Api.listerAnnonces) return;
+            function echapper(v) {
+                return String(v === null || v === undefined ? '' : v)
+                    .replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            }
+            const LIBELLES = { arrivee: 'Arrivée', incident: 'Incident', disponibilite: 'Conteneur disponible' };
+            try {
+                const liste = await Api.listerAnnonces();
+                if (!liste.length) return;
+                const section = document.getElementById('annonces-maritimes-section');
+                if (section) section.style.display = '';
+                zone.innerHTML = liste.slice(0, 5).map(a =>
+                    '<div style="padding:var(--espace-md); border:1px solid var(--bordure); border-radius:var(--rayon-md); margin-bottom:var(--espace-sm);">' +
+                        '<strong>' + echapper(a.societe) + '</strong>' +
+                        '<span class="badge transit" style="margin-left:var(--espace-sm);">' +
+                            echapper(LIBELLES[a.type] || a.type) + '</span>' +
+                        (a.dateAnnonce ? ' <span style="font-size:.85rem; color:var(--gris-clair);">' +
+                            echapper(a.dateAnnonce) + '</span>' : '') +
+                        '<div style="font-size:.9rem; margin-top:4px;">' + echapper(a.message) + '</div>' +
+                    '</div>').join('');
+            } catch (e) { /* bloc informatif : une erreur ne bloque pas la page */ }
+        })();
+
         /* Lien direct depuis un dossier (?dossier=…) : afficher tout de
            suite le trajet estimé (globe + chrono), sans recherche. */
         const idDossier = new URLSearchParams(location.search).get('dossier');

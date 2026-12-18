@@ -25,7 +25,10 @@
         let html = '<div class="form-card" style="max-width:none;">' +
             '<div class="transitaire-tete" style="margin-bottom:var(--espace-lg);">' +
                 '<div class="transitaire-logo" style="width:72px; height:72px; font-size:1.5rem;">' + (t.societe ? t.societe.split(' ').map(m => m.charAt(0)).slice(0, 2).join('').toUpperCase() : 'TR') + '</div>' +
-                '<div><h2 style="margin:0;">' + t.societe + '</h2>' +
+                '<div><h2 style="margin:0;">' + t.societe +
+                    (t.statutVerification === 'verifie'
+                        ? ' <span style="font-size:.7rem; font-weight:600; color:var(--vert); border:1px solid var(--vert); border-radius:var(--rayon-full); padding:.1rem .5rem; vertical-align:middle;">✓ Vérifié</span>'
+                        : '') + '</h2>' +
                 '<div class="transitaire-specialites">' + (t.specialites || []).join(' • ') + '</div>' +
                 '<div style="margin-top:var(--espace-sm);">' + (t.noteMoyenne || '—') + ' ★ (' + (t.nombreAvis || 0) + ' avis)</div></div>' +
             '</div>' +
@@ -48,7 +51,10 @@
                 html += '<div style="padding:var(--espace-md) 0; border-bottom:1px solid var(--bordure);">' +
                     '<div style="color:var(--etoile); font-weight:600;">' + a.etoiles + ' ★</div>' +
                     (a.commentaire ? '<p style="margin:var(--espace-sm) 0 0; font-size:.9rem;">' + a.commentaire + '</p>' : '') +
-                    '<div style="font-size:.75rem; color:var(--gris-clair); margin-top:4px;">' + a.creeLe.slice(0, 10) + '</div>' +
+                    '<div style="font-size:.75rem; color:var(--gris-clair); margin-top:4px;">' + a.creeLe.slice(0, 10) +
+                        /* Un avis ne peut être laissé que sur un dossier livré
+                           par ce transitaire : il est donc vérifié. */
+                        ' · <span style="color:var(--vert);">✓ Avis vérifié</span></div>' +
                 '</div>';
             });
             html += '</div>';

@@ -48,6 +48,7 @@ function client(base) {
         get: (c) => faire('GET', c),
         post: (c, b) => faire('POST', c, b),
         put: (c, b) => faire('PUT', c, b),
+        supprimer: (c) => faire('DELETE', c),
         cookie: () => cookie
     };
 }
@@ -135,6 +136,35 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
     const pageAccueil = await fetch(base + '/index.html');
     const htmlAccueil = await pageAccueil.text();
     verifier('la page reçoit le réglage de saison', /__VYR_SAISON__/.test(htmlAccueil) && /noel/.test(htmlAccueil));
+
+    console.log('\n=== 4b. ANNONCES MARITIMES ===\n');
+
+    const annonceNonAdmin = await transitaire.post('/api/admin/annonces', { societe: 'X', message: 'Y' });
+    verifier('annonces : non-admin refusé', annonceNonAdmin.status === 403, 'statut ' + annonceNonAdmin.status);
+
+    const annonceVide = await visiteur.post('/api/admin/annonces', { societe: '', message: '' });
+    verifier('une annonce vide est refusée', annonceVide.status === 400, 'statut ' + annonceVide.status);
+
+    const annonce = await visiteur.post('/api/admin/annonces', {
+        societe: 'Maersk Bénin', port: 'BJ', type: 'arrivee', navire: 'MV Test',
+        message: 'Arrivée prévue le 20 décembre.', dateAnnonce: '2026-12-20'
+    });
+    verifier('annonce publiée', annonce.status === 201 && !!(annonce.body.annonce || {}).id,
+        JSON.stringify(annonce.body));
+
+    const publiques = await fetch(base + '/api/annonces?port=BJ');
+    const jp = await publiques.json();
+    verifier('annonce visible publiquement', publiques.status === 200 &&
+        (jp.annonces || []).some(a => a.societe === 'Maersk Bénin'));
+
+    const listeAdmin = await visiteur.get('/api/admin/annonces');
+    verifier('annonce listée dans l\'administration',
+        listeAdmin.status === 200 && (listeAdmin.body.annonces || []).length >= 1);
+
+    const suppr = await visiteur.supprimer('/api/admin/annonces/' + annonce.body.annonce.id);
+    verifier('annonce supprimée', suppr.status === 200, 'statut ' + suppr.status);
+    const apresSuppr = await (await fetch(base + '/api/annonces')).json();
+    verifier('elle n\'apparaît plus', !(apresSuppr.annonces || []).some(a => a.id === annonce.body.annonce.id));
 
     const anonyme = await client(base).get('/api/admin/resume');
     verifier('sans session : 401', anonyme.status === 401, 'statut ' + anonyme.status);

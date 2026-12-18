@@ -3886,3 +3886,22 @@ html[data-theme="sombre"] .burger:focus-visible span {
         font-size: .85rem;
     }
 }
+
+/* ---------- Régimes douaniers (guide et dossier) ---------- */
+.regime-code {
+    display: inline-block;
+    font-family: 'Sora', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: .85rem;
+    letter-spacing: .04em;
+    padding: .2rem .6rem;
+    border-radius: var(--rayon-full);
+    background: rgba(0, 180, 216, .12);
+    color: var(--lien);
+    margin-bottom: var(--espace-sm);
+}
+
+.regime-courant { border: 1px solid var(--lien); }
+.regime-choisi { box-shadow: 0 0 0 2px var(--cyan), var(--ombre-douce); }
+.regime-exemple { font-size: .85rem; color: var(--gris-clair); }
+.regime-choisi .badge { margin-top: var(--espace-sm); }

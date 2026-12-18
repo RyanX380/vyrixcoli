@@ -51,6 +51,11 @@
             '<div class="chiffre-card"><div class="chiffre-valeur">' + nonLus + '</div><div class="chiffre-label">Messages non lus</div></div>' +
         '</div>';
 
+        // Export des dossiers (CSV lisible dans Excel)
+        html += '<div style="display:flex; justify-content:flex-end; margin-bottom:var(--espace-md);">' +
+            '<button type="button" class="btn btn-secondary" id="btn-export-csv" style="color:var(--lien); border-color:var(--lien);">Exporter mes dossiers (CSV)</button>' +
+        '</div>';
+
         // Derniers dossiers
         html += '<h2 style="font-size:1.25rem; margin-bottom:var(--espace-md);">Derniers dossiers</h2>';
         const derniers = dossiers.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 5);
@@ -70,5 +75,42 @@
         }
 
         document.getElementById('contenu').innerHTML = html;
+
+        /* Export CSV des dossiers du transitaire. Séparateur « ; » et
+           BOM UTF-8 : c'est ce qu'Excel attend en français pour les
+           accents. */
+        const btnExport = document.getElementById('btn-export-csv');
+        if (btnExport) {
+            btnExport.addEventListener('click', function () {
+                const colonnes = ['Numéro', 'Statut', 'Type', 'Description',
+                    'Origine', 'Destination', 'Mode', 'Date de création',
+                    'Livraison estimée'];
+                const echapper = (v) => '"' + String(v === null || v === undefined ? '' : v)
+                    .replace(/"/g, '""') + '"';
+
+                const lignes = dossiers.map(d => {
+                    const colis = d.colis || {};
+                    const statut = (CONFIG.STATUTS_DOSSIER.find(s => s.id === d.statut)
+                        || { libelle: d.statut }).libelle;
+                    return [
+                        d.numero, statut, colis.type || '', colis.description || '',
+                        colis.paysOrigine || '', colis.paysDestination || '',
+                        colis.modeTransport || '', (d.creeLe || '').slice(0, 10),
+                        d.datePrevueFin || ''
+                    ].map(echapper).join(';');
+                });
+
+                const csv = '\uFEFF' + [colonnes.map(echapper).join(';')]
+                    .concat(lignes).join('\r\n');
+                const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+                const lien = document.createElement('a');
+                lien.href = url;
+                lien.download = 'vyrixcoli-dossiers-' + new Date().toISOString().slice(0, 10) + '.csv';
+                document.body.appendChild(lien);
+                lien.click();
+                lien.remove();
+                setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+            });
+        }
     });
 })();

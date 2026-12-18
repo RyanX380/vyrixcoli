@@ -1,0 +1,61 @@
+{
+  "standard": {
+    "documentsRequis": [
+      { "nom": "Facture ou preuve d'achat", "aide": "Facture du vendeur ou capture de la commande." },
+      { "nom": "Pièce d'identité du destinataire", "aide": "CNI, passeport ou permis en cours de validité." },
+      { "nom": "Numéro de suivi ou lettre de transport", "aide": "Tracking du transporteur ou LTA/B/L." }
+    ],
+    "documentsOptionnels": [
+      { "nom": "Photos du colis", "aide": "Photos du contenu emballé." }
+    ]
+  },
+  "electronique": {
+    "documentsRequis": [
+      { "nom": "Facture ou preuve d'achat", "aide": "Facture du vendeur." },
+      { "nom": "Pièce d'identité du destinataire", "aide": "CNI ou passeport." },
+      { "nom": "Numéro de suivi ou lettre de transport", "aide": "Tracking du transporteur." },
+      { "nom": "Facture détaillée avec numéros de série", "aide": "Chaque appareil avec son numéro de série IMEI." }
+    ],
+    "documentsOptionnels": [
+      { "nom": "Fiche technique", "aide": "Spécifications du produit si la douane l'exige." }
+    ]
+  },
+  "alimentaire": {
+    "documentsRequis": [
+      { "nom": "Facture ou preuve d'achat", "aide": "Facture du vendeur." },
+      { "nom": "Pièce d'identité du destinataire", "aide": "CNI ou passeport." },
+      { "nom": "Numéro de suivi ou lettre de transport", "aide": "Tracking du transporteur." },
+      { "nom": "Certificat sanitaire ou conformité", "aide": "Selon le produit, certificat d'origine/conformité." }
+    ],
+    "documentsOptionnels": []
+  },
+  "sante": {
+    "documentsRequis": [
+      { "nom": "Facture ou preuve d'achat", "aide": "Facture de la pharmacie." },
+      { "nom": "Pièce d'identité du destinataire", "aide": "CNI ou passeport." },
+      { "nom": "Numéro de suivi ou lettre de transport", "aide": "Tracking du transporteur." },
+      { "nom": "Ordonnance ou autorisation d'importation", "aide": "Ordonnance ou autorisation sanitaire." }
+    ],
+    "documentsOptionnels": []
+  },
+  "auto": {
+    "documentsRequis": [
+      { "nom": "Facture ou preuve d'achat", "aide": "Facture du vendeur." },
+      { "nom": "Pièce d'identité du destinataire", "aide": "CNI ou passeport." },
+      { "nom": "Numéro de suivi ou lettre de transport", "aide": "Tracking du transporteur." },
+      { "nom": "Facture détaillée avec références", "aide": "Références précises de chaque pièce." }
+    ],
+    "documentsOptionnels": [
+      { "nom": "Certificat d'origine", "aide": "Si la douane l'exige." }
+    ]
+  },
+  "marchandises": {
+    "documentsRequis": [
+      { "nom": "Facture commerciale", "aide": "Facture commerciale officielle." },
+      { "nom": "Packing list (liste de colisage)", "aide": "Détail du contenu et des colis." },
+      { "nom": "Registre de commerce ou identifiant fiscal", "aide": "RCCM ou numéro fiscal de l'importateur." },
+      { "nom": "Certificat d'origine", "aide": "Document d'origine des marchandises." }
+    ],
+    "documentsOptionnels": []
+  }
+}

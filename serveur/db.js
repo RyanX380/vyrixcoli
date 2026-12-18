@@ -213,6 +213,41 @@ CREATE TABLE IF NOT EXISTS sessions (
     cree_le     TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+/* ---------- Devis du transitaire ---------- */
+/* statut : envoye = proposé au client, accepte, refuse, annule
+   (remplacé par un autre), expire. Aucun argent ne circule ici :
+   l'encaissement viendra dans une phase séparée. */
+CREATE TABLE IF NOT EXISTS devis (
+    id              TEXT PRIMARY KEY,
+    dossier_id      TEXT NOT NULL REFERENCES dossiers(id) ON DELETE CASCADE,
+    transitaire_id  TEXT NOT NULL REFERENCES utilisateurs(id) ON DELETE CASCADE,
+    lignes          TEXT NOT NULL DEFAULT '[]',   -- JSON [{ libelle, montant }]
+    total           REAL NOT NULL DEFAULT 0,
+    devise          TEXT NOT NULL DEFAULT 'FCFA',
+    statut          TEXT NOT NULL DEFAULT 'envoye'
+                    CHECK (statut IN ('envoye','accepte','refuse','annule','expire')),
+    valide_jusqu_au TEXT,
+    cree_le         TEXT NOT NULL DEFAULT (datetime('now')),
+    rep_le          TEXT
+);
+
+/* ---------- Annonces des compagnies maritimes ---------- */
+/* Publiées par l'administration pour l'instant (première version
+   simple prévue au document de référence). type :
+   arrivee = date prévue / retard, incident = grève, météo,
+   disponibilite = le conteneur peut être retiré. */
+CREATE TABLE IF NOT EXISTS annonces_maritimes (
+    id           TEXT PRIMARY KEY,
+    societe      TEXT NOT NULL,
+    port         TEXT NOT NULL DEFAULT '',   -- code pays (BJ, TG…)
+    type         TEXT NOT NULL DEFAULT 'arrivee'
+                 CHECK (type IN ('arrivee','incident','disponibilite')),
+    navire       TEXT NOT NULL DEFAULT '',
+    message      TEXT NOT NULL DEFAULT '',
+    date_annonce TEXT,
+    cree_le      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 /* ---------- Réglages du site ---------- */
 /* Petites valeurs modifiables depuis l'administration (clé/valeur),
    par exemple la saison affichée sur tout le site. */
@@ -228,6 +263,8 @@ CREATE INDEX IF NOT EXISTS idx_demandes_transitaire ON demandes(transitaire_id, 
 CREATE INDEX IF NOT EXISTS idx_messages_conv        ON messages(conversation_id, cree_le);
 CREATE INDEX IF NOT EXISTS idx_notifs_user          ON notifications(user_id, cree_le);
 CREATE INDEX IF NOT EXISTS idx_sessions_user        ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_devis_dossier        ON devis(dossier_id, cree_le);
+CREATE INDEX IF NOT EXISTS idx_annonces_port        ON annonces_maritimes(port, cree_le);
 `);
 
 /* ============================================================
@@ -260,6 +297,10 @@ CREATE INDEX IF NOT EXISTS idx_sessions_user        ON sessions(user_id);
        page suivi est décompté JUSQU'À cette date, jamais local. */
     ajouterColonne('date_prevue_debut', 'ALTER TABLE dossiers ADD COLUMN date_prevue_debut TEXT');
     ajouterColonne('date_prevue_fin', 'ALTER TABLE dossiers ADD COLUMN date_prevue_fin TEXT');
+    /* Régime douanier : le code proposé selon l'intention du client,
+       puis la date à laquelle le transitaire l'a confirmé. */
+    ajouterColonne('regime', 'ALTER TABLE dossiers ADD COLUMN regime TEXT');
+    ajouterColonne('regime_confirme_le', 'ALTER TABLE dossiers ADD COLUMN regime_confirme_le TEXT');
 })();
 
 /* Colonnes ajoutées après la première version : le profil complet

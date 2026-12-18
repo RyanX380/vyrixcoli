@@ -1524,6 +1524,88 @@ async function api(chemin, options) {
         });
     }
 
+    /* ---------- Régimes douaniers ---------- */
+
+    /* Liste unique servie par le serveur (serveur/regimes.js). */
+    let cacheRegimes = null;
+    async function listerRegimes() {
+        if (cacheRegimes) return cacheRegimes;
+        const r = await api('/api/regimes');
+        cacheRegimes = r;
+        return r;
+    }
+
+    /* Confirmation du régime par le transitaire en charge : le serveur
+       refuse toute autre personne. */
+    async function confirmerRegime(dossierId, code) {
+        if (!estSurServeur() || !estConnecte()) {
+            throw new Error('Action indisponible hors serveur.');
+        }
+        const r = await api('/api/dossiers/' + encodeURIComponent(dossierId) + '/regime', {
+            methode: 'POST', corps: { code: code }
+        });
+        majCache(d => {
+            const i = (d.dossiers || []).findIndex(x => x.id === dossierId);
+            if (i >= 0 && r.dossier) {
+                d.dossiers[i].regime = r.dossier.regime;
+                d.dossiers[i].regimeConfirmeLe = r.dossier.regimeConfirmeLe;
+            }
+        });
+        return r.dossier;
+    }
+
+    /* ---------- Pièces exigées ---------- */
+
+    /* Liste unique servie par le serveur (data/pieces.json). */
+    let cachePieces = null;
+    async function listerPieces() {
+        if (cachePieces) return cachePieces;
+        const r = await api('/api/pieces');
+        cachePieces = r.pieces || {};
+        return cachePieces;
+    }
+
+    /* Le transitaire en charge réclame les pièces manquantes. */
+    async function rappelPieces(dossierId) {
+        return api('/api/dossiers/' + encodeURIComponent(dossierId) + '/rappel-pieces', {
+            methode: 'POST'
+        });
+    }
+
+    /* ---------- Annonces maritimes ---------- */
+
+    /* Annonces publiques des compagnies maritimes (arrivée,
+       incident, disponibilité), éventuellement filtrées par port. */
+    async function listerAnnonces(port) {
+        const q = port ? '?port=' + encodeURIComponent(port) : '';
+        const r = await api('/api/annonces' + q);
+        return r.annonces || [];
+    }
+
+    /* ---------- Devis ---------- */
+
+    /* Le transitaire en charge chiffre les prestations : le total est
+       recalculé par le serveur, jamais accepté du navigateur. */
+    async function creerDevis(dossierId, lignes, valideJours) {
+        if (!estSurServeur() || !estConnecte()) throw new Error('Action indisponible hors serveur.');
+        return api('/api/dossiers/' + encodeURIComponent(dossierId) + '/devis', {
+            methode: 'POST', corps: { lignes: lignes, valideJours: valideJours }
+        });
+    }
+
+    async function listerDevis(dossierId) {
+        if (!estSurServeur() || !estConnecte()) return [];
+        const r = await api('/api/dossiers/' + encodeURIComponent(dossierId) + '/devis');
+        return r.devis || [];
+    }
+
+    /* Réponse du client du dossier : accepter ou refuser. */
+    async function repondreDevis(devisId, accepter) {
+        return api('/api/devis/' + encodeURIComponent(devisId) + '/reponse', {
+            methode: 'POST', corps: { accepter: !!accepter }
+        });
+    }
+
     /* ---------- Exposition ---------- */
     return {
         // Auth
@@ -1532,6 +1614,14 @@ async function api(chemin, options) {
         changerMotDePasse, majProfil, motDePasseOublie, reinitialiserMotDePasse,
         rafraichirMessagerie, envoyerDocuments,
         envoyerContact, admin,
+        // Régimes douaniers
+        listerRegimes, confirmerRegime,
+        // Devis
+        creerDevis, listerDevis, repondreDevis,
+        // Pièces exigées
+        listerPieces, rappelPieces,
+        // Annonces maritimes
+        listerAnnonces,
         supprimerDocument, supprimerDocumentLocal,
         // Transitaires
         listerTransitaires, listerTransitairesCompatibles, transitaireParId,

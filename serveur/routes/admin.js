@@ -21,6 +21,7 @@ const crypto = require('node:crypto');
 const { un, tout, executer, transaction } = require('../db');
 const sessions = require('../sessions');
 const saisons = require('../saisons');
+const { annonceDepuisLigne } = require('./annonces');
 
 const router = express.Router();
 
@@ -210,6 +211,50 @@ router.post('/admin/utilisateurs/:id/mot-de-passe', async (req, res) => {
         message: 'Mot de passe réinitialisé. Transmettez-le à ' + u.email +
             ' : il devra le changer après connexion.'
     });
+});
+
+/* ------------------------------------------------------------
+   Annonces maritimes (première version : publiées par l'admin)
+   ------------------------------------------------------------ */
+router.get('/admin/annonces', (req, res) => {
+    res.json({
+        annonces: tout('SELECT * FROM annonces_maritimes ORDER BY cree_le DESC LIMIT 50')
+            .map(annonceDepuisLigne)
+    });
+});
+
+router.post('/admin/annonces', (req, res) => {
+    const d = req.body || {};
+    const societe = String(d.societe || '').trim().slice(0, 120);
+    const port = String(d.port || '').toUpperCase().slice(0, 3);
+    const type = String(d.type || 'arrivee');
+    const navire = String(d.navire || '').trim().slice(0, 120);
+    const message = String(d.message || '').trim().slice(0, 2000);
+    const dateAnnonce = /^\d{4}-\d{2}-\d{2}$/.test(String(d.dateAnnonce || ''))
+        ? d.dateAnnonce : null;
+
+    if (!societe) return res.status(400).json({ erreur: 'Le nom de la société est requis.' });
+    if (!message) return res.status(400).json({ erreur: 'Le message est requis.' });
+    if (['arrivee', 'incident', 'disponibilite'].indexOf(type) === -1) {
+        return res.status(400).json({ erreur: 'Type d\'annonce inconnu.' });
+    }
+
+    const id = nouvelId('an');
+    executer(
+        `INSERT INTO annonces_maritimes (id, societe, port, type, navire, message, date_annonce)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        id, societe, port, type, navire, message, dateAnnonce
+    );
+    res.status(201).json({
+        annonce: annonceDepuisLigne(un('SELECT * FROM annonces_maritimes WHERE id = ?', id))
+    });
+});
+
+router.delete('/admin/annonces/:id', (req, res) => {
+    const a = un('SELECT id FROM annonces_maritimes WHERE id = ?', req.params.id);
+    if (!a) return res.status(404).json({ erreur: 'Annonce introuvable.' });
+    executer('DELETE FROM annonces_maritimes WHERE id = ?', req.params.id);
+    res.json({ ok: true });
 });
 
 module.exports = router;

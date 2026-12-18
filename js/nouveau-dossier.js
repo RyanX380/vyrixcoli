@@ -99,6 +99,12 @@
                                 '</label>' +
                             '</div>' +
 
+                            '<fieldset class="form-section" style="margin-top:var(--espace-md);">' +
+                                '<legend class="titre-section">Que comptez-vous faire de la marchandise ?</legend>' +
+                                '<div id="intention-choix" class="liste-options" role="radiogroup" aria-label="Que comptez-vous faire de la marchandise ?"></div>' +
+                                '<p class="aide-champ">Votre transitaire confirmera ensuite le régime douanier exact.</p>' +
+                            '</fieldset>' +
+
                             '<fieldset class="form-section">' +
                                 '<legend class="titre-section">Adresse de livraison</legend>' +
                                 '<div class="grille-champs">' +
@@ -149,6 +155,19 @@
             CONFIG.TYPES_COLIS.forEach(t => selType.insertAdjacentHTML('beforeend', '<option value="' + t.id + '">' + t.libelle + '</option>'));
             CONFIG.PAYS_UEMOA.forEach(p => selDest.insertAdjacentHTML('beforeend', '<option value="' + p.code + '">' + p.nom + '</option>'));
             CONFIG.MODES_TRANSPORT.forEach(m => selTransport.insertAdjacentHTML('beforeend', '<option value="' + m.id + '">' + m.libelle + '</option>'));
+
+            /* Intentions (régimes douaniers) : le client choisit ce qu'il
+               veut faire de sa marchandise, jamais un code de douane. */
+            const zoneIntention = document.getElementById('intention-choix');
+            if (zoneIntention && Api.listerRegimes) {
+                Api.listerRegimes().then(r => {
+                    zoneIntention.innerHTML = (r.intentions || []).map(i =>
+                        '<label><input type="radio" name="intention" value="' + i.id + '"' +
+                        (i.id === (r.intentionDefaut || 'garder') ? ' checked' : '') + '> ' +
+                        i.libelle + '</label>'
+                    ).join('');
+                }).catch(() => { /* sans serveur, pas d'intentions */ });
+            }
 
             // Préremplir depuis le compte
             document.getElementById('coord-nom').value = u.nom || '';
@@ -220,14 +239,28 @@
             sectionA.style.display = 'none';
         }
 
+        /* Pièces exigées : une seule source (data/pieces.json, servie par
+           /api/pieces). Repli sur CONFIG tant que la réponse n'est pas là. */
+        let PIECES_API = null;
+        if (Api.listerPieces) {
+            Api.listerPieces().then(p => { PIECES_API = p; }).catch(() => { });
+        }
+        function piecesDe(typeId) {
+            if (PIECES_API && PIECES_API[typeId]) return PIECES_API[typeId];
+            const t = CONFIG.TYPES_COLIS.find(x => x.id === typeId) || {};
+            return {
+                documentsRequis: t.documentsRequis || [],
+                documentsOptionnels: t.documentsOptionnels || []
+            };
+        }
+
         function afficherDocuments() {
             const typeId = document.getElementById('colis-type').value;
-            const type = CONFIG.TYPES_COLIS.find(t => t.id === typeId);
-            if (!type) return;
+            const pieces = piecesDe(typeId);
 
             const tous = [
-                ...type.documentsRequis.map(d => ({ ...d, obligatoire: true })),
-                ...(type.documentsOptionnels || []).map(d => ({ ...d, obligatoire: false }))
+                ...pieces.documentsRequis.map(d => ({ ...d, obligatoire: true })),
+                ...(pieces.documentsOptionnels || []).map(d => ({ ...d, obligatoire: false }))
             ];
 
             const conteneur = document.getElementById('documents-contenu');
@@ -305,14 +338,13 @@
 
         function mettreAJourBarre() {
             const typeId = document.getElementById('colis-type').value;
-            const type = CONFIG.TYPES_COLIS.find(t => t.id === typeId);
-            if (!type) return;
-            const tous = [...type.documentsRequis, ...(type.documentsOptionnels || [])];
+            const pieces = piecesDe(typeId);
+            const tous = [...pieces.documentsRequis, ...(pieces.documentsOptionnels || [])];
             const dropzones = document.querySelectorAll('.dropzone');
             const remplis = tous.filter((doc, idx) => dropzones[idx] && dropzones[idx].style.display === 'none').length;
             // Mettre à jour le bouton
             const btn = document.getElementById('btn-voir-transitaires');
-            const manquants = type.documentsRequis.filter((doc, idx) => {
+            const manquants = pieces.documentsRequis.filter((doc, idx) => {
                 const dz = document.querySelectorAll('.dropzone')[idx];
                 return dz && dz.style.display !== 'none';
             });
@@ -326,11 +358,11 @@
         async function sauvegarderBrouillon() {
             // Créer ou mettre à jour le dossier en brouillon
             const typeId = document.getElementById('colis-type').value;
-            const type = CONFIG.TYPES_COLIS.find(t => t.id === typeId);
+            const pieces = piecesDe(typeId);
             const dropzones = document.querySelectorAll('.dropzone');
             const documents = [];
-            if (type) {
-                [...type.documentsRequis, ...(type.documentsOptionnels || [])].forEach((doc, idx) => {
+            if (pieces) {
+                [...pieces.documentsRequis, ...(pieces.documentsOptionnels || [])].forEach((doc, idx) => {
                     const dz = dropzones[idx];
                     if (dz && dz.style.display === 'none') {
                         const nom = dz.querySelector('.document-nom');
@@ -355,7 +387,8 @@
                        l'estimation de livraison calculée par le
                        serveur (et de critère de recherche sur la
                        page suivi). */
-                    dateCommande: document.getElementById('colis-date').value || ''
+                    dateCommande: document.getElementById('colis-date').value || '',
+                    intention: (document.querySelector('input[name="intention"]:checked') || {}).value || 'garder'
                 },
                 coordonnees: {
                     nom: document.getElementById('coord-nom').value,
@@ -391,6 +424,8 @@
                 document.getElementById('colis-destination').value = d.colis.paysDestination || '';
                 document.getElementById('colis-transport').value = d.colis.modeTransport || '';
                 document.getElementById('colis-date').value = d.colis.dateCommande || '';
+                const radioIntention = document.querySelector('input[name="intention"][value="' + (d.colis.intention || 'garder') + '"]');
+                if (radioIntention) radioIntention.checked = true;
                 if (d.coordonnees) {
                     document.getElementById('coord-nom').value = d.coordonnees.nom || '';
                     document.getElementById('coord-telephone').value = d.coordonnees.telephone || '';

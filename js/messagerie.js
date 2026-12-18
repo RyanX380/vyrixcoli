@@ -149,6 +149,40 @@
 
             const input = document.getElementById('saisie-message');
             const btn = document.getElementById('btn-envoyer');
+
+            /* Réponses types du transitaire : un clic remplit le champ,
+               qu'il reste libre de modifier avant d'envoyer. Elles sont
+               recréées à chaque conversation ouverte. */
+            const anciennes = document.getElementById('reponses-types');
+            if (anciennes) anciennes.remove();
+            if (u.role === 'transitaire') {
+                const modeles = [
+                    'Bonjour, votre dossier est bien reçu. Je le vérifie et je reviens vers vous.',
+                    'Merci de joindre la facture d\'achat et la pièce d\'identité du destinataire.',
+                    'Votre dossier est en cours de dédouanement.',
+                    'Le dédouanement est terminé : votre colis est prêt pour le retrait.',
+                    'Je vous ai envoyé un devis : consultez votre dossier pour l\'accepter.'
+                ];
+                const barre = document.createElement('div');
+                barre.id = 'reponses-types';
+                barre.style.cssText = 'display:flex; gap:6px; overflow-x:auto; padding:6px 0;';
+                modeles.forEach(function (texte) {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'badge';
+                    b.style.cssText = 'cursor:pointer; white-space:nowrap; border:1px solid var(--bordure); background:var(--surface); color:var(--texte);';
+                    b.textContent = texte.slice(0, 30) + '…';
+                    b.title = texte;
+                    b.addEventListener('click', function () {
+                        input.value = texte;
+                        input.focus();
+                    });
+                    barre.appendChild(b);
+                });
+                const saisie = document.getElementById('fil-saisie');
+                saisie.parentNode.insertBefore(barre, saisie);
+            }
+
             async function envoyer() {
                 const texte = input.value.trim();
                 if (!texte) return;

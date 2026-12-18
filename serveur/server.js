@@ -85,6 +85,8 @@ app.use('/api', require('./routes/auth'));
    ce dernier exige une session sur toutes les routes /api qui le
    traversent, y compris /api/estimation (publique). */
 app.use('/api', require('./routes/suivi'));
+app.use('/api', require('./routes/regimes'));
+app.use('/api', require('./routes/annonces').router);
 /* Contact est public, et l'administration a sa propre garde : les
    deux passent AVANT le routeur des dossiers, qui exige une session
    sur tout ce qu'il traverse. */

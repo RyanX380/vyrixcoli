@@ -43,6 +43,31 @@
             '</div>' +
 
             '<div class="form-card" style="max-width:none; margin-top:var(--espace-xl);">' +
+                '<h2 style="font-size:1.25rem;">Annonces maritimes</h2>' +
+                '<p style="color:var(--gris-clair); font-size:.9rem;">Arrivée d\'un navire, incident ou conteneur disponible : l\'annonce s\'affiche aux utilisateurs.</p>' +
+                '<div class="grille-champs">' +
+                    '<label>Société maritime<input id="annonce-societe" class="form-input" placeholder="Ex. Maersk Bénin"></label>' +
+                    '<label>Port<select id="annonce-port" class="form-select"><option value="">Tous les ports</option>' +
+                        ((typeof CONFIG !== 'undefined' && CONFIG.PAYS_UEMOA)
+                            ? CONFIG.PAYS_UEMOA.map(function (p) {
+                                return '<option value="' + p.code + '">' + p.nom + '</option>';
+                            }).join('')
+                            : '') +
+                    '</select></label>' +
+                    '<label>Type<select id="annonce-type" class="form-select">' +
+                        '<option value="arrivee">Arrivée / retard</option>' +
+                        '<option value="incident">Incident</option>' +
+                        '<option value="disponibilite">Conteneur disponible</option>' +
+                    '</select></label>' +
+                    '<label>Navire<input id="annonce-navire" class="form-input" placeholder="Optionnel"></label>' +
+                    '<label>Date concernée<input type="date" id="annonce-date" class="form-input"></label>' +
+                '</div>' +
+                '<label>Message<textarea id="annonce-message" class="form-input" rows="3" placeholder="Ex. Le navire Maersk arrive à Cotonou le 20 décembre."></textarea></label>' +
+                '<button type="button" class="btn btn-primary" id="btn-annonce" style="margin-top:var(--espace-sm);">Publier l\'annonce</button>' +
+                '<div id="annonces-liste" style="margin-top:var(--espace-md);"></div>' +
+            '</div>' +
+
+            '<div class="form-card" style="max-width:none; margin-top:var(--espace-xl);">' +
                 '<h2 style="font-size:1.25rem;">Décorations saisonnières</h2>' +
                 '<p style="color:var(--gris-clair); font-size:.9rem;">Applique le thème d\'une fête sur tout le site, ou coupe-le complètement.</p>' +
                 '<div style="display:flex; gap:var(--espace-sm); flex-wrap:wrap; align-items:center;">' +
@@ -169,6 +194,64 @@
             }
         });
 
+        /* ---------- Annonces maritimes ---------- */
+        async function chargerAnnonces() {
+            const zone = document.getElementById('annonces-liste');
+            try {
+                const r = await Api.admin('/annonces');
+                const liste = r.annonces || [];
+                zone.innerHTML = liste.length ? liste.map(function (a) {
+                    return '<div style="display:flex; justify-content:space-between; gap:var(--espace-sm); align-items:flex-start; padding:var(--espace-sm); border:1px solid var(--bordure); border-radius:var(--rayon-md); margin-bottom:var(--espace-sm);">' +
+                        '<div><strong>' + echapper(a.societe) + '</strong> · ' +
+                            echapper(a.port || 'tous ports') + ' · ' + echapper(a.type) +
+                            (a.dateAnnonce ? ' · ' + echapper(a.dateAnnonce) : '') +
+                            '<div style="font-size:.85rem; color:var(--gris-clair);">' + echapper(a.message) + '</div></div>' +
+                        '<button type="button" class="btn btn-secondary" data-suppr-annonce="' + echapper(a.id) + '" style="color:var(--rouge); border-color:var(--rouge); min-height:44px;">Supprimer</button>' +
+                    '</div>';
+                }).join('') : '<p>Aucune annonce.</p>';
+            } catch (e) {
+                zone.innerHTML = '<p>' + echapper(e.message) + '</p>';
+            }
+        }
+
+        document.getElementById('btn-annonce').addEventListener('click', async function () {
+            const bouton = this;
+            bouton.disabled = true;
+            try {
+                await Api.admin('/annonces', {
+                    methode: 'POST',
+                    corps: {
+                        societe: document.getElementById('annonce-societe').value,
+                        port: document.getElementById('annonce-port').value,
+                        type: document.getElementById('annonce-type').value,
+                        navire: document.getElementById('annonce-navire').value,
+                        dateAnnonce: document.getElementById('annonce-date').value,
+                        message: document.getElementById('annonce-message').value
+                    }
+                });
+                document.getElementById('annonce-message').value = '';
+                await chargerAnnonces();
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                bouton.disabled = false;
+            }
+        });
+
+        document.getElementById('annonces-liste').addEventListener('click', async function (e) {
+            const b = e.target.closest('button[data-suppr-annonce]');
+            if (!b) return;
+            if (!confirm('Supprimer cette annonce ?')) return;
+            b.disabled = true;
+            try {
+                await Api.admin('/annonces/' + encodeURIComponent(b.dataset.supprAnnonce), { methode: 'DELETE' });
+                await chargerAnnonces();
+            } catch (err) {
+                b.disabled = false;
+                alert(err.message);
+            }
+        });
+
         /* ---------- Décorations saisonnières ---------- */
         async function chargerSaison() {
             const sel = document.getElementById('admin-saison');
@@ -250,5 +333,6 @@
         chargerTransitaires();
         chargerMessages();
         chargerSaison();
+        chargerAnnonces();
     });
 })();

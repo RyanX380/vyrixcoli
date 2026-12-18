@@ -54,6 +54,29 @@
         if (!form) return;
         const taux = CONFIG.TAUX_SIMULATEUR;
 
+        /* Régime douanier : IM4 par défaut. Pour un autre régime, les
+           droits peuvent être suspendus ou différents - on le dit et on
+           ne calcule rien (le calcul est de toute façon suspendu). */
+        const selRegime = document.getElementById('regime-simulateur');
+        const msgRegime = document.getElementById('regime-message');
+        if (selRegime && typeof Api !== 'undefined' && Api.listerRegimes) {
+            Api.listerRegimes().then(r => {
+                selRegime.innerHTML = (r.regimes || []).map(x =>
+                    '<option value="' + x.code + '">' + x.code + ' - ' + x.nom + '</option>').join('');
+                selRegime.value = 'IM4';
+            }).catch(() => { /* la liste par défaut reste */ });
+
+            selRegime.addEventListener('change', function () {
+                const im4 = this.value === 'IM4';
+                if (msgRegime) {
+                    msgRegime.style.display = im4 ? 'none' : 'block';
+                    msgRegime.textContent = im4 ? '' :
+                        'Régime ' + this.value + ' : les droits peuvent être suspendus ou différents. ' +
+                        'Le calcul n\'est pas disponible pour ce régime : consultez votre transitaire.';
+                }
+            });
+        }
+
         form.addEventListener('submit', function (e) {
             e.preventDefault();
             /* Le calcul est suspendu tant que les taux ne sont pas
@@ -191,6 +214,62 @@
         nums.forEach(el => observer.observe(el));
     }
 
+    /* ---------- Régimes douaniers (guide.html) ---------- */
+    function initRegimes() {
+        const zone = document.getElementById('regimes-liste');
+        if (!zone || typeof Api === 'undefined' || !Api.listerRegimes) return;
+
+        const onglets = document.querySelectorAll('#regimes-onglets .onglet');
+        let donnees = null;
+        let famille = 'importation';
+        let regimeChoisi = 'IM4';
+
+        /* Intention du dernier dossier du client : sa fiche probable
+           est mise en avant. Sans dossier, IM4 (le cas courant). */
+        const u = (typeof Auth !== 'undefined') ? Auth.utilisateurCourant() : null;
+        let intention = null;
+        if (u && u.role === 'client') {
+            const dossiers = (Api.listerDossiers('client', u.id) || []).slice()
+                .sort((a, b) => String(b.creeLe || '').localeCompare(String(a.creeLe || '')));
+            if (dossiers[0] && dossiers[0].colis) intention = dossiers[0].colis.intention || null;
+        }
+
+        function rendre() {
+            if (!donnees) return;
+            zone.innerHTML = (donnees.regimes || [])
+                .filter(r => r.famille === famille)
+                .map(r => {
+                    const classes = ['step-card'];
+                    if (r.courant) classes.push('regime-courant');
+                    if (r.code === regimeChoisi) classes.push('regime-choisi');
+                    return '<article class="' + classes.join(' ') + '">' +
+                        '<div class="regime-code">' + r.code + '</div>' +
+                        '<h3>' + r.nom + '</h3>' +
+                        '<p>' + r.explication + '</p>' +
+                        '<p class="regime-exemple"><strong>Exemple :</strong> ' + r.exemple + '</p>' +
+                        (r.code === regimeChoisi
+                            ? '<span class="badge transit">Votre cas probable</span>' : '') +
+                        '</article>';
+                }).join('');
+        }
+
+        onglets.forEach(btn => {
+            btn.addEventListener('click', function () {
+                onglets.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                famille = this.getAttribute('data-famille');
+                rendre();
+            });
+        });
+
+        Api.listerRegimes().then(r => {
+            donnees = r;
+            const i = (r.intentions || []).find(x => x.id === intention);
+            if (i) regimeChoisi = i.regime;
+            rendre();
+        }).catch(() => { /* la section reste vide sans serveur */ });
+    }
+
     /* ---------- Contact ---------- */
     function initContact() {
         const form = document.getElementById('form-contact');
@@ -232,6 +311,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         initCommune();
         initFaq();
+        initRegimes();
         initSimulateur();
         initStats();
         initContact();
