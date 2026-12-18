@@ -43,6 +43,13 @@
             '</div>' +
 
             '<div class="form-card" style="max-width:none; margin-top:var(--espace-xl);">' +
+                '<h2 style="font-size:1.25rem;">Sauvegarde du volume</h2>' +
+                '<p style="color:var(--gris-clair); font-size:.9rem;">Copie chiffrée de la base, gardée sur le volume. Télécharge-la pour la conserver ailleurs.</p>' +
+                '<button type="button" class="btn btn-primary" id="btn-sauvegarde" style="min-height:44px;">Créer une sauvegarde</button>' +
+                '<div id="sauvegardes-liste" style="margin-top:var(--espace-md);"></div>' +
+            '</div>' +
+
+            '<div class="form-card" style="max-width:none; margin-top:var(--espace-xl);">' +
                 '<h2 style="font-size:1.25rem;">Journal des actions</h2>' +
                 '<p style="color:var(--gris-clair); font-size:.9rem;">Les 100 dernières actions d\'administration (vérification, suspension, export…).</p>' +
                 '<div id="journal-liste"></div>' +
@@ -236,6 +243,43 @@
             } catch (err) {
                 b.disabled = false;
                 alert(err.message);
+            }
+        });
+
+        /* ---------- Sauvegardes du volume ---------- */
+        async function chargerSauvegardes() {
+            const zone = document.getElementById('sauvegardes-liste');
+            try {
+                const r = await Api.admin('/sauvegardes');
+                if (!r.configure) {
+                    zone.innerHTML = '<div class="alerte alerte-warning"><span>' +
+                        'SECRET_SAUVEGARDE n\'est pas configuré : la sauvegarde chiffrée est indisponible.</span></div>';
+                    return;
+                }
+                const liste = r.sauvegardes || [];
+                zone.innerHTML = liste.length ? liste.map(function (s) {
+                    return '<div style="display:flex; justify-content:space-between; gap:var(--espace-sm); align-items:center; padding:6px 0; border-bottom:1px solid var(--bordure); font-size:.85rem;">' +
+                        '<span>' + echapper(s.nom) +
+                            ' <span style="color:var(--gris-clair);">(' + Math.round(s.taille / 1024) + ' Ko)</span></span>' +
+                        '<a class="btn btn-secondary" href="/api/admin/sauvegardes/' + encodeURIComponent(s.nom) +
+                            '" style="min-height:44px; padding:.4rem .8rem;">Télécharger</a>' +
+                    '</div>';
+                }).join('') : '<p>Aucune sauvegarde.</p>';
+            } catch (e) {
+                zone.innerHTML = '<p>' + echapper(e.message) + '</p>';
+            }
+        }
+
+        document.getElementById('btn-sauvegarde').addEventListener('click', async function () {
+            const bouton = this;
+            bouton.disabled = true;
+            try {
+                await Api.admin('/sauvegarde', { methode: 'POST' });
+                await chargerSauvegardes();
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                bouton.disabled = false;
             }
         });
 
@@ -644,5 +688,6 @@
         chargerMaritimes();
         chargerEscales();
         chargerJournal();
+        chargerSauvegardes();
     });
 })();

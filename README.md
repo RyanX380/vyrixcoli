@@ -39,6 +39,9 @@ Puis ouvrir http://localhost:3000.
 | `PROXIES_DE_CONFIANCE` | IP ou plages (CIDR) des proxies autorisés à transmettre `X-Forwarded-For` (défaut : `127.0.0.1,::1` ; `aucun` ignore l'en-tête). Sur Railway/Netlify, utiliser les plages privées de l'hébergeur : `127.0.0.1,::1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10`. |
 | `VYR_BDD` | Chemin de la base SQLite (défaut : `serveur/donnees/vyrixcoli.db`). |
 | `VYR_FICHIERS` | Dossier des justificatifs téléversés (défaut : `serveur/donnees/fichiers`). Sur un hébergeur sans disque persistant, monter un volume et pointer ici. |
+| `SECRET_SAUVEGARDE` | Secret de chiffrement des sauvegardes (16 caractères min.). Sans lui, la sauvegarde chiffrée est refusée. |
+| `VYR_SAUVEGARDES` | Dossier des sauvegardes chiffrées (défaut : `serveur/donnees/sauvegardes`). |
+| `VYR_SAUVEGARDES_MAX` | Nombre de sauvegardes conservées (défaut : 7). |
 
 ## Comptes de démonstration
 

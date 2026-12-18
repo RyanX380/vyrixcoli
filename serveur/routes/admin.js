@@ -17,10 +17,13 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const { un, tout, executer, transaction } = require('../db');
 const sessions = require('../sessions');
 const saisons = require('../saisons');
+const sauvegarde = require('../sauvegarde');
 const { annonceDepuisLigne, societeDepuisLigne, escaleDepuisLigne } = require('./annonces');
 
 const router = express.Router();
@@ -523,6 +526,43 @@ router.get('/admin/journal', (req, res) => {
             creeLe: l.cree_le
         }))
     });
+});
+
+/* ------------------------------------------------------------
+   Sauvegardes chiffrées du volume
+   ------------------------------------------------------------ */
+router.get('/admin/sauvegardes', (req, res) => {
+    res.json({
+        dossier: sauvegarde.DOSSIER,
+        configure: !!process.env.SECRET_SAUVEGARDE,
+        sauvegardes: sauvegarde.lister()
+    });
+});
+
+router.post('/admin/sauvegarde', (req, res) => {
+    try {
+        const r = sauvegarde.creer();
+        journaliser(req.admin.id, 'sauvegarde-volume', r.nom, r.taille + ' octets');
+        res.status(201).json({ ok: true, sauvegarde: r });
+    } catch (e) {
+        res.status(400).json({ erreur: e.message });
+    }
+});
+
+/* Téléchargement de la copie chiffrée, pour la garder hors du serveur. */
+router.get('/admin/sauvegardes/:nom', (req, res) => {
+    const nom = String(req.params.nom || '');
+    if (path.basename(nom) !== nom || !/^vyrixcoli-.*\.db\.enc$/.test(nom)) {
+        return res.status(400).json({ erreur: 'Nom de sauvegarde invalide.' });
+    }
+    const complet = path.join(sauvegarde.DOSSIER, nom);
+    if (!fs.existsSync(complet)) {
+        return res.status(404).json({ erreur: 'Sauvegarde introuvable.' });
+    }
+    journaliser(req.admin.id, 'telechargement-sauvegarde', nom, '');
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', 'attachment; filename="' + nom + '"');
+    fs.createReadStream(complet).pipe(res);
 });
 
 module.exports = router;

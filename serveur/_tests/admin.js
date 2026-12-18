@@ -20,6 +20,8 @@ process.env.VYR_BDD = path.join(os.tmpdir(), 'vyrixcoli-test-admin-' + Date.now(
 process.env.SECRET_SESSION = 'secret-de-test-0123456789abcdefghijklmnop';
 process.env.NODE_ENV = 'test';
 process.env.VYR_ADMIN_EMAIL = 'trans-admin@test.local';
+process.env.SECRET_SAUVEGARDE = 'secret-de-sauvegarde-de-test';
+process.env.VYR_SAUVEGARDES = path.join(os.tmpdir(), 'vyr-admin-sauv-' + Date.now());
 
 const { un, executer } = require('../db');
 const app = require('../server');
@@ -319,6 +321,38 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
 
     const journalRefuse = await mar.get('/api/admin/journal');
     verifier('journal : non-admin refusé', journalRefuse.status === 403, 'statut ' + journalRefuse.status);
+
+    console.log('\n=== 4h. SAUVEGARDE DU VOLUME ===\n');
+
+    const sauvegardeCreee = await visiteur.post('/api/admin/sauvegarde', {});
+    verifier('sauvegarde créée',
+        sauvegardeCreee.status === 201 && !!(sauvegardeCreee.body.sauvegarde || {}).nom,
+        JSON.stringify(sauvegardeCreee.body));
+
+    const listeSauvegardes = await visiteur.get('/api/admin/sauvegardes');
+    verifier('sauvegarde listée',
+        listeSauvegardes.status === 200 && (listeSauvegardes.body.sauvegardes || []).length === 1);
+    verifier('chiffrement configuré', listeSauvegardes.body.configure === true);
+
+    const nomSauvegarde = sauvegardeCreee.body.sauvegarde.nom;
+    const telechargementAnonyme = await client(base).get(
+        '/api/admin/sauvegardes/' + encodeURIComponent(nomSauvegarde));
+    verifier('téléchargement refusé sans session',
+        telechargementAnonyme.status === 401, 'statut ' + telechargementAnonyme.status);
+
+    /* Le fichier est binaire : fetch brut plutôt que le client JSON. */
+    const telechargementAdmin = await fetch(
+        base + '/api/admin/sauvegardes/' + encodeURIComponent(nomSauvegarde),
+        { headers: { Cookie: visiteur.cookie() } });
+    verifier('téléchargement admin', telechargementAdmin.status === 200,
+        'statut ' + telechargementAdmin.status);
+    const contenuTelecharge = Buffer.from(await telechargementAdmin.arrayBuffer());
+    verifier('le fichier téléchargé est chiffré',
+        contenuTelecharge.slice(0, 4).toString() === 'VYR1');
+
+    const mauvaisNom = await visiteur.get(
+        '/api/admin/sauvegardes/' + encodeURIComponent('../secret.db.enc'));
+    verifier('nom de fichier invalide refusé', mauvaisNom.status === 400, 'statut ' + mauvaisNom.status);
 
     const anonyme = await client(base).get('/api/admin/resume');
     verifier('sans session : 401', anonyme.status === 401, 'statut ' + anonyme.status);

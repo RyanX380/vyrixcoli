@@ -9,7 +9,7 @@
     "start": "node server.js",
     "start:demo": "node demarrer.js",
     "dev": "node --watch server.js",
-    "test": "node _tests/auth.js && node _tests/securite.js && node _tests/dossiers.js && node _tests/documents.js && node _tests/messagerie.js && node _tests/estimation.js && node _tests/taxes.js && node _tests/admin.js && node _tests/emails.js && node _tests/regimes.js && node _tests/devis.js && node _tests/paiement-externe.js"
+    "test": "node _tests/auth.js && node _tests/securite.js && node _tests/dossiers.js && node _tests/documents.js && node _tests/messagerie.js && node _tests/estimation.js && node _tests/taxes.js && node _tests/admin.js && node _tests/emails.js && node _tests/regimes.js && node _tests/devis.js && node _tests/paiement-externe.js && node _tests/sauvegarde.js"
   },
   "engines": {
     "node": ">=22.5.0"
