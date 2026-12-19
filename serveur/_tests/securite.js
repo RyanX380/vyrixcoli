@@ -22,6 +22,8 @@ process.env.NODE_ENV = 'test';
 /* Le proxy local est reconnu par un BLOC CIDR (et non une IP exacte) :
    toute la suite prouve ainsi que la correspondance de plage marche. */
 process.env.PROXIES_DE_CONFIANCE = '127.0.0.1/32';
+/* Adresse publique (celle que voit le navigateur derrière un proxy). */
+process.env.VYR_URL_PUBLIQUE = 'http://site-public.test';
 
 const app = require('../server');
 const limite = require('../limite');
@@ -245,6 +247,16 @@ const serveur = app.listen(0, '127.0.0.1', async () => {
         { Origin: 'https://site-malveillant.test' });
     verifier('la lecture reste ouverte', lectureEtrangere.status === 200,
         'statut ' + lectureEtrangere.status);
+
+    /* Cas réel : le navigateur est sur l'adresse publique, mais le
+       serveur est joint via un proxy dont l'hôte diffère. */
+    const originePublique = await client(base, '10.0.0.21').post(
+        '/api/inscription',
+        { role: 'client', nom: 'Proxy', email: 'proxy@t.sn', motDePasse: 'motdepasse123' },
+        { Origin: 'http://site-public.test' }
+    );
+    verifier('l\'origine publique est acceptée derrière un proxy',
+        originePublique.status === 201, 'statut ' + originePublique.status);
 
     console.log('\n=== 9. ALERTE DE CONNEXION SUSPECTE ===\n');
 

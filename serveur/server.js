@@ -87,8 +87,19 @@ app.use((req, res, next) => {
     if (!origine) return next();
 
     let hote = null;
-    try { hote = new URL(origine).host; } catch (e) { hote = null; }
-    if (!hote || hote !== req.headers.host) {
+    try { hote = new URL(origine).host.toLowerCase(); } catch (e) { hote = null; }
+    if (!hote) return res.status(403).json({ erreur: 'Origine non autorisée.' });
+
+    /* Derrière un proxy (Netlify -> Railway), l'hôte reçu n'est pas
+       celui que voit le navigateur : on accepte aussi l'hôte transmis
+       et l'adresse publique configurée (VYR_URL_PUBLIQUE). */
+    const hotes = new Set();
+    const ajouter = (v) => { if (v) hotes.add(String(v).toLowerCase()); };
+    ajouter(req.headers.host);
+    ajouter(req.headers['x-forwarded-host']);
+    try { ajouter(new URL(config.urlPublique).host); } catch (e) { /* adresse absente */ }
+
+    if (!hotes.has(hote)) {
         return res.status(403).json({ erreur: 'Origine non autorisée.' });
     }
     next();
