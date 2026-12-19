@@ -109,14 +109,6 @@
                         </div>
                     </div>
 
-                    <!-- Retour vers la connexion, visible des l'ecran de choix
-                         du role. Sans ce lien, un visiteur deja inscrit pouvait
-                         rester bloque sur l'inscription. -->
-                    <p class="bascule-connexion">
-                        Déjà inscrit ? <button type="button" class="lien-bascule" id="retour-connexion-roles">Se connecter</button>
-                        <button type="button" class="lien-bascule" id="changer-role" style="display:none; margin-left:var(--espace-sm);">Changer de rôle</button>
-                    </p>
-
                     <form id="form-inscription" novalidate>
                         <!-- Champs CLIENT -->
                         <div id="champs-client" style="display:none;">
@@ -306,9 +298,17 @@
                                 <button type="button" class="btn btn-secondary stepper-actions-precedent" id="btn-precedent" style="display:none; color:var(--lien); border-color:var(--lien);">← Précédent</button>
                                 <button type="button" class="btn btn-primary stepper-actions-suivant" id="btn-suivant">Suivant →</button>
                             </div>
-                            <p class="stepper-bascule">Déjà inscrit ? <a href="#" id="lien-connexion">Se connecter</a></p>
                         </div>
                     </form>
+
+                    <!-- Retour vers la connexion, en bas du formulaire.
+                         Sans ce lien, un visiteur déjà inscrit pouvait
+                         rester bloqué sur l'inscription. -->
+                    <p class="bascule-connexion">
+                        <span>Déjà inscrit ?</span>
+                        <button type="button" class="lien-bascule" id="retour-connexion-roles">Se connecter</button>
+                        <button type="button" class="lien-bascule" id="changer-role" style="display:none;">Changer de rôle</button>
+                    </p>
 
                     <!-- Message d'erreur commun au client et au transitaire.
                          Il etait place DANS le bloc transitaire : quand
@@ -785,8 +785,9 @@
             });
         });
 
-        // Lien bascule connexion
-        document.getElementById('lien-connexion').addEventListener('click', function (e) {
+        // Lien bascule connexion (le bloc est maintenant commun en bas)
+        const lienConnexion = document.getElementById('lien-connexion');
+        if (lienConnexion) lienConnexion.addEventListener('click', function (e) {
             e.preventDefault();
             document.getElementById('onglet-connexion').click();
         });

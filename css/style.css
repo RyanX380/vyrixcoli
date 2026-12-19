@@ -3884,6 +3884,10 @@ html[data-theme="sombre"] .burger:focus-visible span {
     .main-nav.nav-visiteur .nav-links .nav-link {
         padding: .45rem .7rem;
         font-size: .85rem;
+        /* Cible tactile d'au moins 44 px, comme le burger et le thème. */
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
     }
 }
 
@@ -3905,3 +3909,182 @@ html[data-theme="sombre"] .burger:focus-visible span {
 .regime-choisi { box-shadow: 0 0 0 2px var(--cyan), var(--ombre-douce); }
 .regime-exemple { font-size: .85rem; color: var(--gris-clair); }
 .regime-choisi .badge { margin-top: var(--espace-sm); }
+
+/* ============================================================
+   FORMULAIRES « VERRE FLOTTANT »
+   ------------------------------------------------------------
+   Cartes en verre dépoli, champs translucides, ombres douces et
+   lueur au focus. La couche est posée en fin de fichier pour
+   surcharger l'ancien style sans le réécrire.
+   ============================================================ */
+
+.form-card {
+    background: linear-gradient(160deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .42));
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .60);
+    border-radius: calc(var(--rayon) + 6px);
+    box-shadow:
+        0 18px 40px rgba(11, 31, 58, .16),
+        0 2px 8px rgba(11, 31, 58, .08),
+        inset 0 1px 0 rgba(255, 255, 255, .75);
+    transition: box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.form-card:hover {
+    box-shadow:
+        0 24px 48px rgba(11, 31, 58, .20),
+        0 3px 10px rgba(11, 31, 58, .10),
+        inset 0 1px 0 rgba(255, 255, 255, .75);
+}
+
+html[data-theme="sombre"] .form-card {
+    background: linear-gradient(160deg, rgba(20, 33, 54, .85), rgba(17, 28, 46, .55));
+    border-color: rgba(148, 163, 184, .22);
+    box-shadow:
+        0 18px 40px rgba(0, 0, 0, .45),
+        0 2px 8px rgba(0, 0, 0, .25),
+        inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+
+/* Champs : verre clair, liseré net, lueur au focus. */
+.form-input,
+.form-select,
+textarea.form-input {
+    background: rgba(255, 255, 255, .55);
+    border: 1px solid rgba(11, 31, 58, .14);
+    border-radius: var(--rayon-md);
+    box-shadow: inset 0 1px 2px rgba(11, 31, 58, .05);
+    transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.form-input:hover,
+.form-select:hover,
+textarea.form-input:hover {
+    background: rgba(255, 255, 255, .72);
+}
+
+.form-input:focus,
+.form-select:focus,
+textarea.form-input:focus {
+    outline: none;
+    border-color: var(--lien);
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 0 0 4px rgba(0, 180, 216, .15), inset 0 1px 2px rgba(11, 31, 58, .04);
+}
+
+html[data-theme="sombre"] .form-input,
+html[data-theme="sombre"] .form-select,
+html[data-theme="sombre"] textarea.form-input {
+    background: rgba(8, 17, 31, .55);
+    border-color: rgba(148, 163, 184, .22);
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
+}
+
+html[data-theme="sombre"] .form-input:hover,
+html[data-theme="sombre"] .form-select:hover,
+html[data-theme="sombre"] textarea.form-input:hover {
+    background: rgba(8, 17, 31, .72);
+}
+
+html[data-theme="sombre"] .form-input:focus,
+html[data-theme="sombre"] .form-select:focus,
+html[data-theme="sombre"] textarea.form-input:focus {
+    background: rgba(8, 17, 31, .9);
+    box-shadow: 0 0 0 4px rgba(125, 211, 252, .18), inset 0 1px 2px rgba(0, 0, 0, .2);
+}
+
+/* Blocs de formulaire : verre plus discret que la carte. */
+.form-section {
+    background: rgba(255, 255, 255, .35);
+    border: 1px solid rgba(255, 255, 255, .55);
+    border-radius: var(--rayon);
+    padding: var(--espace-lg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6);
+}
+
+html[data-theme="sombre"] .form-section {
+    background: rgba(15, 23, 42, .35);
+    border-color: rgba(148, 163, 184, .16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+
+/* Bouton secondaire en verre. */
+.btn-secondary {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Petite profondeur au survol des cartes de question (inscription). */
+.role-card,
+.option-choix {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* Respect des utilisateurs sensibles au mouvement. */
+@media (prefers-reduced-motion: reduce) {
+    .form-card { transition: none; }
+    .form-card:hover { transform: none; }
+}
+
+/* ============================================================
+   FORMULAIRES : LABELS ALIGNÉS ET BASCULE EN BAS
+   ------------------------------------------------------------
+   Les labels contenant un champ étaient en colonne : texte, « * »
+   puis champ s'empilaient avec un grand vide. En bloc, le texte et
+   le « * » restent sur la même ligne et seul le champ est décalé.
+   ============================================================ */
+.form-card label:has(> .form-input),
+.form-card label:has(> .form-select),
+.form-card label:has(> input:not([type="checkbox"]):not([type="radio"])),
+.form-card label:has(> textarea),
+.form-card label:has(> .champ-avec-icone) {
+    display: block;
+}
+
+.form-card label > .form-input,
+.form-card label > .form-select,
+.form-card label > textarea {
+    margin-top: 6px;
+    display: block;
+}
+
+.form-card label > .champ-avec-icone {
+    margin-top: 6px;
+    display: flex;
+}
+
+/* Bascule « Déjà inscrit ? » en bas du panneau d'inscription. */
+.bascule-connexion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espace-sm);
+    flex-wrap: wrap;
+    margin: var(--espace-xl) 0 0;
+    padding-top: var(--espace-lg);
+    border-top: 1px solid var(--bordure);
+    color: var(--gris-clair);
+    font-size: .9rem;
+}
+
+.bascule-connexion .lien-bascule {
+    padding: .45rem .9rem;
+    border: 1px solid var(--bordure);
+    border-radius: var(--rayon-full);
+    background: rgba(255, 255, 255, .45);
+    color: var(--lien);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.bascule-connexion .lien-bascule:hover {
+    border-color: var(--lien);
+    background: rgba(0, 180, 216, .1);
+}
+
+html[data-theme="sombre"] .bascule-connexion .lien-bascule {
+    background: rgba(8, 17, 31, .5);
+}
